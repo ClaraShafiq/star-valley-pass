@@ -988,36 +988,6 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    /* Screenshot mode */
-    .screenshot-exit-bar {
-      display: none;
-      margin-bottom: 12px;
-      justify-content: space-between;
-      align-items: center;
-      background: #253646;
-      color: #ffffff;
-      padding: 9px 14px;
-      border-radius: 12px;
-      font-size: 13px;
-    }
-
-    body.screenshot-mode .snow-layer,
-    body.screenshot-mode .bottom-tools,
-    body.screenshot-mode .admin-drawer,
-    body.screenshot-mode .sync-banner,
-    body.screenshot-mode .spotlight-action,
-    body.screenshot-mode .section-hint {
-      display: none !important;
-    }
-
-    body.screenshot-mode .screenshot-exit-bar {
-      display: flex;
-    }
-
-    body.screenshot-mode .status-btn {
-      cursor: default;
-    }
-
     @media (max-width: 680px) {
       .hero-title {
         font-size: 21px;
@@ -1057,11 +1027,6 @@
   <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
 
   <div class="container">
-    <div class="screenshot-exit-bar">
-      <span><i class="fa fa-camera"></i> 群截图模式：已隐藏底部管理按钮，可直接截图发群</span>
-      <button type="button" class="mini-btn" onclick="toggleScreenshotMode()">返回普通模式</button>
-    </div>
-
     <!-- 沐雪季主题横幅 -->
     <header class="hero-card">
       <img class="hero-bg" src="./assets/banner.jpg" alt="星布谷地沐雪季温泉与季卡车票">
@@ -1134,9 +1099,6 @@
       <button type="button" class="tool-btn primary" onclick="copyShareUrl()">
         <i class="fa fa-link"></i> 复制同步链接
       </button>
-      <button type="button" class="tool-btn" onclick="toggleScreenshotMode()">
-        <i class="fa fa-camera"></i> 截图发群
-      </button>
       <button type="button" class="tool-btn" onclick="copyGroupText()">
         <i class="fa fa-copy"></i> 复制群文案
       </button>
@@ -1157,16 +1119,20 @@
 
       <div class="admin-grid">
         <div class="field-group">
+          <label for="cfgLeadOwner">车头垫付 / 平摊收款人</label>
+          <input type="text" id="cfgLeadOwner" maxlength="24" value="可可亚" onchange="updateConfig()">
+        </div>
+        <div class="field-group">
+          <label for="cfgLeadCost">车头待平摊总额 (元)</label>
+          <input type="number" id="cfgLeadCost" min="0" step="0.5" value="28" onchange="updateConfig()">
+        </div>
+        <div class="field-group">
           <label for="cfgNormalPrice">普通版转账 (元)</label>
           <input type="number" id="cfgNormalPrice" min="0" step="1" value="40" onchange="updateConfig()">
         </div>
         <div class="field-group">
           <label for="cfgDeluxePrice">豪华版转账 (元)</label>
           <input type="number" id="cfgDeluxePrice" min="0" step="1" value="70" onchange="updateConfig()">
-        </div>
-        <div class="field-group">
-          <label for="cfgLeadCost">车头待平摊总额 (元)</label>
-          <input type="number" id="cfgLeadCost" min="0" step="0.5" value="28" onchange="updateConfig()">
         </div>
       </div>
 
@@ -1239,7 +1205,8 @@
       config: {
         normalPrice: 40,
         deluxePrice: 70,
-        leadCost: 28
+        leadCost: 28,
+        leadOwner: '可可亚'
       },
       members: [
         { name: '杰克', tier: 'deluxe', done: false },
@@ -1273,7 +1240,12 @@
 
     function encodeStateToParam(obj) {
       const json = JSON.stringify({
-        c: [obj.config.normalPrice, obj.config.deluxePrice, obj.config.leadCost],
+        c: [
+          obj.config.normalPrice,
+          obj.config.deluxePrice,
+          obj.config.leadCost,
+          obj.config.leadOwner || '可可亚'
+        ],
         m: obj.members.map(item => [
           item.name,
           item.tier === 'deluxe' ? 1 : 0,
@@ -1300,12 +1272,13 @@
         const parsed = JSON.parse(new TextDecoder().decode(bytes));
         if (!parsed || !Array.isArray(parsed.m)) return null;
 
-        const c = Array.isArray(parsed.c) ? parsed.c : [40, 70, 28];
+        const c = Array.isArray(parsed.c) ? parsed.c : [40, 70, 28, '可可亚'];
         return {
           config: {
             normalPrice: Number(c[0]) >= 0 ? Number(c[0]) : 40,
             deluxePrice: Number(c[1]) >= 0 ? Number(c[1]) : 70,
-            leadCost: Number(c[2]) >= 0 ? Number(c[2]) : 28
+            leadCost: Number(c[2]) >= 0 ? Number(c[2]) : 28,
+            leadOwner: String(c[3] || '可可亚').trim().slice(0, 24) || '可可亚'
           },
           members: parsed.m
             .filter(row => Array.isArray(row) && String(row[0] || '').trim())
@@ -1340,7 +1313,8 @@
               config: {
                 normalPrice: Number(parsed.config.normalPrice) >= 0 ? Number(parsed.config.normalPrice) : 40,
                 deluxePrice: Number(parsed.config.deluxePrice) >= 0 ? Number(parsed.config.deluxePrice) : 70,
-                leadCost: Number(parsed.config.leadCost) >= 0 ? Number(parsed.config.leadCost) : 28
+                leadCost: Number(parsed.config.leadCost) >= 0 ? Number(parsed.config.leadCost) : 28,
+                leadOwner: String(parsed.config.leadOwner || '可可亚').trim().slice(0, 24) || '可可亚'
               },
               members: parsed.members.map(normalizeMember).filter(m => m.name)
             };
@@ -1396,9 +1370,10 @@
       const prev = index > 0 ? members[index - 1] : null;
       const next = index < total - 1 ? members[index + 1] : null;
 
+      const leadOwner = state.config.leadOwner || '可可亚';
       const stepPay = prev
         ? `给 #${index} ${prev.name} 转 ${tierPrice(m.tier)} 元`
-        : '作为车头首发，无需给上家转钱';
+        : `第 1 棒首发，无需给上家转钱（${state.config.leadCost}元车头差价已由${leadOwner}垫付）`;
 
       const stepBuy = next
         ? `买【${tierLabel(next.tier)}】双人季卡，把副卡送给 #${index + 2} ${next.name}`
@@ -1429,12 +1404,12 @@
       const total = members.length;
       const doneCount = members.filter(m => m.done).length;
       const activeIdx = getCurrentActiveIndex();
-      const leadName = total > 0 ? members[0].name : '车头';
+      const leadName = state.config.leadOwner || '可可亚';
       const perPerson = total > 0 ? state.config.leadCost / total : 0;
 
       // Hero rule summary
       document.getElementById('heroRuleLine').textContent =
-        `只需转钱给上一位（普通 ${state.config.normalPrice} 元 / 豪华 ${state.config.deluxePrice} 元），买卡看下一位要什么版本，结束按人数平摊车头 ${state.config.leadCost} 元`;
+        `只需转钱给上一位（普通 ${state.config.normalPrice} 元 / 豪华 ${state.config.deluxePrice} 元），买卡看下一位要什么版本，结束按人数平摊车头（${leadName}）的 ${state.config.leadCost} 元`;
 
       // Progress bar
       document.getElementById('progressCountText').textContent = `${doneCount} / ${total} 棒已点亮`;
@@ -1489,7 +1464,7 @@
         const info = buildMemberSummaryLines(activeIdx);
         const payHtml = info.prev
           ? `给 <strong>#${activeIdx} ${escapeHtml(info.prev.name)}</strong> 转 <strong>${tierPrice(cur.tier)} 元</strong>`
-          : '你是车头首发，不用给上家转钱';
+          : `第 1 棒首发，不用转上家（${state.config.leadCost}元已由${escapeHtml(leadName)}垫付）`;
         const buyHtml = info.next
           ? `买【<strong>${tierLabel(info.next.tier)}</strong>】送给 <strong>#${activeIdx + 2} ${escapeHtml(info.next.name)}</strong>`
           : '你是最后一棒，收卡后传火就结束啦';
@@ -1532,8 +1507,10 @@
         const prev = i > 0 ? members[i - 1] : null;
         const next = i < total - 1 ? members[i + 1] : null;
 
+        const isLeadOwner = m.name === leadName;
         const tags = [
-          i === 0 ? '<span class="role-badge role-lead">车头</span>' : '',
+          i === 0 ? '<span class="role-badge role-tail">首发</span>' : '',
+          isLeadOwner ? '<span class="role-badge role-lead">车头·收平摊</span>' : '',
           i === total - 1 && total > 1 ? '<span class="role-badge role-tail">队尾</span>' : '',
           isActive ? '<span class="role-badge role-now">轮到TA</span>' : ''
         ].join('');
@@ -1542,7 +1519,7 @@
         if (prev && next) {
           instructionHtml = `给 <span class="pay-highlight">${escapeHtml(prev.name)} 转 ${tierPrice(m.tier)} 元</span> → 买【<strong>${tierLabel(next.tier)}</strong>】送给 <strong>${escapeHtml(next.name)}</strong>`;
         } else if (!prev && next) {
-          instructionHtml = `车头首发 → 买【<strong>${tierLabel(next.tier)}</strong>】送给 <strong>${escapeHtml(next.name)}</strong>`;
+          instructionHtml = `第1棒首发（${state.config.leadCost}元由${escapeHtml(leadName)}垫付） → 买【<strong>${tierLabel(next.tier)}</strong>】送给 <strong>${escapeHtml(next.name)}</strong>`;
         } else if (prev && !next) {
           instructionHtml = `给 <span class="pay-highlight">${escapeHtml(prev.name)} 转 ${tierPrice(m.tier)} 元</span> → 队尾收卡，暂无需再买新卡`;
         } else {
@@ -1577,7 +1554,7 @@
       // Settlement summary
       const settlementEl = document.getElementById('settlementBar');
       settlementEl.innerHTML = total > 0
-        ? `<span><i class="fa fa-calculator"></i> <strong>传火结束平摊：</strong>共 ${total} 人平摊车头（${escapeHtml(leadName)}）的 ${state.config.leadCost} 元</span>
+        ? `<span><i class="fa fa-calculator"></i> <strong>传火结束平摊：</strong>共 ${total} 人平摊车头（${escapeHtml(leadName)}）垫付的 ${state.config.leadCost} 元</span>
            <span>每人结束后转给 ${escapeHtml(leadName)} <strong>${formatMoney(perPerson)} 元</strong></span>`
         : '<span>暂无成员</span>';
 
@@ -1586,6 +1563,7 @@
     }
 
     function renderAdmin() {
+      document.getElementById('cfgLeadOwner').value = state.config.leadOwner || '可可亚';
       document.getElementById('cfgNormalPrice').value = state.config.normalPrice;
       document.getElementById('cfgDeluxePrice').value = state.config.deluxePrice;
       document.getElementById('cfgLeadCost').value = state.config.leadCost;
@@ -1624,7 +1602,6 @@
 
     // Confirm Modal
     function openConfirmModal(index) {
-      if (document.body.classList.contains('screenshot-mode')) return;
       const m = state.members[index];
       if (!m) return;
       activeConfirmIndex = index;
@@ -1728,10 +1705,12 @@
     }
 
     function updateConfig() {
+      const ownerInput = String(document.getElementById('cfgLeadOwner').value || '').trim().slice(0, 24);
       state.config = {
         normalPrice: Math.max(0, Number(document.getElementById('cfgNormalPrice').value) || 0),
         deluxePrice: Math.max(0, Number(document.getElementById('cfgDeluxePrice').value) || 0),
-        leadCost: Math.max(0, Number(document.getElementById('cfgLeadCost').value) || 0)
+        leadCost: Math.max(0, Number(document.getElementById('cfgLeadCost').value) || 0),
+        leadOwner: ownerInput || '可可亚'
       };
       saveState();
       render();
@@ -1793,11 +1772,7 @@
       });
     }
 
-    // Screenshot & Share
-    function toggleScreenshotMode() {
-      document.body.classList.toggle('screenshot-mode');
-      render();
-    }
+    // Share
 
     function copyText(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -1835,7 +1810,7 @@
       const total = members.length;
       if (total === 0) return;
 
-      const leadName = members[0].name;
+      const leadName = state.config.leadOwner || '可可亚';
       const perPerson = formatMoney(state.config.leadCost / total);
       const activeIdx = getCurrentActiveIndex();
       const headStatus = activeIdx === -1
@@ -1845,7 +1820,7 @@
       const lines = [
         `【星布谷地·沐雪季 季卡传火接龙（共 ${total} 人）】`,
         headStatus,
-        `规则：转钱给上家（普通 ${state.config.normalPrice} / 豪华 ${state.config.deluxePrice}），买下家需要的版本，结束平摊车头 ${state.config.leadCost} 元（每人 ${perPerson} 元）。`,
+        `规则：转钱给上家（普通 ${state.config.normalPrice} / 豪华 ${state.config.deluxePrice}），买下家需要的版本，结束平摊车头（${leadName}）垫付的 ${state.config.leadCost} 元（每人 ${perPerson} 元）。`,
         ''
       ];
 
@@ -1853,7 +1828,7 @@
         const prev = i > 0 ? members[i - 1] : null;
         const next = i < total - 1 ? members[i + 1] : null;
         const statusTag = m.done ? '[已搞定]' : (i === activeIdx ? '[轮到TA]' : '[待传火]');
-        const payText = prev ? `给 ${prev.name} 转${tierPrice(m.tier)}元` : '车头首发';
+        const payText = prev ? `给 ${prev.name} 转${tierPrice(m.tier)}元` : '第1棒首发';
         const buyText = next ? `买【${tierLabel(next.tier)}】送 ${next.name}` : '队尾收尾';
         lines.push(`${i + 1}. ${m.name}（要${tierLabel(m.tier)}）${statusTag}：${payText} -> ${buyText}`);
       });
