@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>星布谷地 · 季卡传火接龙统计</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.3.0/css/font-awesome.min.css">
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --surface: #ffffff;
+      --surface-soft: #faf8f2;
+      --border: #e4ded0;
+      --text: #2c2822;
+      --text-muted: #6f675b;
+      --primary: #3f7d58;
+      --primary-light: #e8f3ec;
+      --primary-dark: #2d5c40;
+      --deluxe-bg: #fff3dc;
+      --deluxe-text: #a55d00;
+      --deluxe-border: #f0cf93;
+      --normal-bg: #e8f2fc;
+      --normal-text: #1c5b96;
+      --normal-border: #b8d7f5;
+      --lead-bg: #fceae8;
+      --lead-text: #b23b2a;
+      --tail-bg: #f0ecf8;
+      --tail-text: #5f4296;
+      --done-bg: #eaf6ee;
+      --done-text: #246b3e;
+      --shadow: 0 2px 10px rgba(44, 40, 34, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 20px 14px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    .header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .header-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .title-badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    .subtitle {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-soft);
+      border-color: #cfc6b4;
+    }
+
+    button.btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    button.btn-primary:hover {
+      background: var(--primary-dark);
+    }
+
+    button.btn-active {
+      background: #2c2822;
+      border-color: #2c2822;
+      color: #fff;
+    }
+
+    button.btn-danger {
+      color: #b23b2a;
+    }
+
+    button.btn-danger:hover {
+      background: #fceae8;
+      border-color: #eabcb6;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Rule Banner */
+    .rule-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--surface-soft);
+      border: 1px dashed #d6cebd;
+      border-radius: 10px;
+      font-size: 13px;
+      color: #464037;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px 16px;
+    }
+
+    .rule-item strong {
+      color: var(--primary-dark);
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Editor Panels */
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      font-family: inherit;
+      font-size: 14px;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(63, 125, 88, 0.14);
+    }
+
+    .add-row input[type="text"] {
+      flex: 1 1 200px;
+      min-width: 160px;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #efeae0;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .field-group input {
+      width: 100%;
+    }
+
+    /* Relay List */
+    .relay-list-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .list-header {
+      padding: 14px 18px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .list-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .list-header-note {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .relay-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .relay-table th {
+      text-align: left;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #fcfbf8;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .relay-row {
+      border-bottom: 1px solid #f0ebe0;
+      transition: background 0.12s ease;
+    }
+
+    .relay-row:last-child {
+      border-bottom: none;
+    }
+
+    .relay-row:hover {
+      background: #fcfaf5;
+    }
+
+    .relay-row.is-done {
+      background: #f5fbf7;
+    }
+
+    .relay-row.dragging {
+      opacity: 0.45;
+      background: #eef5f0;
+    }
+
+    .relay-row.drag-over {
+      box-shadow: inset 0 3px 0 0 var(--primary);
+    }
+
+    .relay-row td {
+      padding: 11px 14px;
+      vertical-align: middle;
+      font-size: 14px;
+    }
+
+    .order-cell {
+      white-space: nowrap;
+      width: 78px;
+    }
+
+    .order-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      font-size: 13px;
+      margin-right: 4px;
+    }
+
+    .drag-handle {
+      color: #a69d8e;
+      cursor: grab;
+      padding: 4px;
+    }
+
+    .member-cell {
+      min-width: 135px;
+    }
+
+    .member-name-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .member-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .name-input {
+      width: 110px;
+      padding: 4px 8px !important;
+      font-size: 14px !important;
+      font-weight: 700;
+    }
+
+    .role-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .role-lead {
+      background: var(--lead-bg);
+      color: var(--lead-text);
+    }
+
+    .role-tail {
+      background: var(--tail-bg);
+      color: var(--tail-text);
+    }
+
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tier-deluxe {
+      background: var(--deluxe-bg);
+      color: var(--deluxe-text);
+      border-color: var(--deluxe-border);
+    }
+
+    .tier-normal {
+      background: var(--normal-bg);
+      color: var(--normal-text);
+      border-color: var(--normal-border);
+    }
+
+    .tier-toggle {
+      cursor: pointer;
+    }
+
+    .tier-toggle:hover {
+      filter: brightness(0.96);
+    }
+
+    .action-pay strong {
+      color: #b23b2a;
+    }
+
+    .action-buy strong {
+      color: var(--primary-dark);
+    }
+
+    .action-muted {
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .split-amount {
+      font-weight: 700;
+      color: #4b4338;
+      white-space: nowrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .status-pill.paid {
+      background: #fff8e6;
+      border-color: #ebd29b;
+      color: #8f5b00;
+    }
+
+    .status-pill.done {
+      background: var(--done-bg);
+      border-color: #b5dec2;
+      color: var(--done-text);
+    }
+
+    .ops-cell {
+      white-space: nowrap;
+      text-align: right;
+    }
+
+    .icon-btn {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    /* Footer note */
+    .footer-note {
+      padding: 12px 18px;
+      background: #fcfbf8;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Batch modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(25, 22, 18, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--surface);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      max-width: 520px;
+      width: 100%;
+      padding: 18px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+
+    .modal-card p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .modal-card textarea {
+      width: 100%;
+      min-height: 180px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #2c2822;
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 1200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Screenshot mode */
+    body.screenshot-mode {
+      background: #f2efe7;
+      padding: 14px 10px 24px;
+    }
+
+    body.screenshot-mode .edit-only {
+      display: none !important;
+    }
+
+    body.screenshot-mode .header {
+      padding: 14px 18px;
+      margin-bottom: 12px;
+    }
+
+    body.screenshot-mode .summary-grid {
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    body.screenshot-mode .stat-card {
+      padding: 10px 14px;
+    }
+
+    body.screenshot-mode .relay-row td {
+      padding: 9px 12px;
+    }
+
+    body.screenshot-mode .status-pill {
+      cursor: default;
+    }
+
+    .screenshot-exit-bar {
+      display: none;
+      margin-bottom: 10px;
+      justify-content: space-between;
+      align-items: center;
+      background: #2c2822;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    body.screenshot-mode .screenshot-exit-bar {
+      display: flex;
+    }
+
+    /* Responsive mobile layout */
+    @media (max-width: 780px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .relay-table thead {
+        display: none;
+      }
+
+      .relay-table,
+      .relay-table tbody,
+      .relay-row,
+      .relay-row td {
+        display: block;
+        width: 100%;
+      }
+
+      .relay-row {
+        padding: 12px 14px;
+        border-bottom: 2px solid #ece6d9;
+      }
+
+      .relay-row td {
+        padding: 4px 0;
+        border: none;
+      }
+
+      .relay-row td[data-label]::before {
+        content: attr(data-label) "：";
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-muted);
+        margin-right: 4px;
+      }
+
+      .order-cell,
+      .ops-cell {
+        width: auto;
+        text-align: left;
+      }
+
+      .ops-cell {
+        margin-top: 6px;
+        padding-top: 6px !important;
+        border-top: 1px dashed #ece6d9 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="screenshot-exit-bar">
+      <span><i class="fa fa-camera"></i> 群截图模式已开启：编辑控件已隐藏，可直接截图发群</span>
+      <button type="button" onclick="toggleScreenshotMode()" style="padding: 4px 10px; font-size: 12px;">
+        <i class="fa fa-pencil"></i> 返回编辑
+      </button>
+    </div>
+
+    <header class="header">
+      <div class="header-top">
+        <div class="title-wrap">
+          <h1>
+            <i class="fa fa-ticket" style="color: var(--primary);"></i>
+            星布谷地 · 季卡传火接龙
+            <span class="title-badge" id="headerCountBadge">共 10 人</span>
+          </h1>
+          <p class="subtitle">确认自己的上下家、买对应版本的双人季卡，传火结束后平摊车头差价。</p>
+        </div>
+
+        <div class="toolbar edit-only">
+          <button type="button" class="btn-primary" id="screenshotBtn" onclick="toggleScreenshotMode()">
+            <i class="fa fa-camera"></i> 群截图视图
+          </button>
+          <button type="button" onclick="copyShareUrl()">
+            <i class="fa fa-link"></i> 复制同步网址
+          </button>
+          <button type="button" onclick="copyGroupText()">
+            <i class="fa fa-copy"></i> 复制群文案
+          </button>
+          <button type="button" onclick="openBatchModal()">
+            <i class="fa fa-list-ul"></i> 批量导入
+          </button>
+          <button type="button" onclick="toggleSettings()">
+            <i class="fa fa-sliders"></i> 单价设置
+          </button>
+          <button type="button" class="btn-danger" onclick="resetDefault()">
+            <i class="fa fa-undo"></i> 重置默认
+          </button>
+        </div>
+      </div>
+
+      <div class="rule-banner" id="ruleBanner">
+        <div class="rule-item"><strong>1. 转钱给上一个人：</strong>自己要普通版转 <span id="ruleNormalPrice">40</span> 元，要豪华版转 <span id="ruleDeluxePrice">70</span> 元。</div>
+        <div class="rule-item"><strong>2. 买卡看下一个人：</strong>看下一位要什么版本，就买对应版本季卡把副卡送给TA。</div>
+        <div class="rule-item"><strong>3. 结束平摊车头：</strong>传火完成后按实际人数平摊车头（<span id="ruleLeadName">杰克</span>）的 <span id="ruleLeadCost">28</span> 元。</div>
+      </div>
+    </header>
+
+    <section class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-label">接龙总人数</div>
+        <div class="stat-value" id="statTotalCount">10 人</div>
+        <div class="stat-sub" id="statTierBreakdown">豪华版 6 人 / 普通版 4 人</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">车头待平摊总额</div>
+        <div class="stat-value" id="statLeadCost">28 元</div>
+        <div class="stat-sub" id="statLeadOwner">车头：杰克（第 1 位）</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">每人平摊车头费</div>
+        <div class="stat-value" id="statPerPerson" style="color: var(--primary-dark);">2.80 元</div>
+        <div class="stat-sub" id="statPerPersonFormula">28 ÷ 10 = 2.80 元/人</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">车头实收平摊</div>
+        <div class="stat-value" id="statLeadReceive">25.20 元</div>
+        <div class="stat-sub" id="statLeadReceiveSub">其余 9 人各转车头 2.80 元</div>
+      </div>
+    </section>
+
+    <section class="panel edit-only">
+      <div class="panel-title">
+        <span><i class="fa fa-user-plus" style="color: var(--primary);"></i> 添加成员 &amp; 调整设置</span>
+        <span style="font-size: 12px; font-weight: 400; color: var(--text-muted);">提示：可直接拖拽行首图标，或用上移/下移按钮调顺序；点击版本标签可快速切换。</span>
+      </div>
+
+      <form class="add-row" onsubmit="handleAddMember(event)">
+        <input type="text" id="newMemberName" placeholder="输入成员昵称，例如：阿星" maxlength="24" required>
+        <select id="newMemberTier" aria-label="选择季卡版本">
+          <option value="deluxe">豪华版 (70元)</option>
+          <option value="normal">普通版 (40元)</option>
+        </select>
+        <button type="submit" class="btn-primary">
+          <i class="fa fa-plus"></i> 加入队尾
+        </button>
+      </form>
+
+      <div class="settings-grid" id="settingsPanel" style="display: none;">
+        <div class="field-group">
+          <label for="cfgNormalPrice">普通版转账单价 (元)</label>
+          <input type="number" id="cfgNormalPrice" min="0" step="1" value="40" onchange="updateConfig()">
+        </div>
+        <div class="field-group">
+          <label for="cfgDeluxePrice">豪华版转账单价 (元)</label>
+          <input type="number" id="cfgDeluxePrice" min="0" step="1" value="70" onchange="updateConfig()">
+        </div>
+        <div class="field-group">
+          <label for="cfgLeadCost">车头待平摊总额 (元)</label>
+          <input type="number" id="cfgLeadCost" min="0" step="0.5" value="28" onchange="updateConfig()">
+        </div>
+      </div>
+    </section>
+
+    <section class="relay-list-wrap">
+      <div class="list-header">
+        <h2><i class="fa fa-list-ol" style="color: var(--primary);"></i> 传火操作明细表</h2>
+        <span class="list-header-note" id="progressSummary">进度：0 / 10 已完成</span>
+      </div>
+
+      <table class="relay-table">
+        <thead>
+          <tr>
+            <th style="width: 78px;">顺序</th>
+            <th>成员</th>
+            <th>本人需要</th>
+            <th>① 转钱给上家</th>
+            <th>② 买卡传给下家</th>
+            <th>③ 结束平摊车头</th>
+            <th>进度</th>
+            <th class="edit-only" style="text-align: right;">调整</th>
+          </tr>
+        </thead>
+        <tbody id="relayTableBody"></tbody>
+      </table>
+
+      <div class="footer-note">
+        <span>核对口诀：<strong>收卡给上家转钱，买卡看下家版本，结束平摊车头差价。</strong></span>
+        <span id="updateTimeNote">数据自动保存在本地浏览器，可通过「复制同步网址」发给群友同步。</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- 批量导入弹窗 -->
+  <div class="modal-backdrop" id="batchModal" onclick="if(event.target === this) closeBatchModal()">
+    <div class="modal-card">
+      <h3><i class="fa fa-list-ul"></i> 批量导入接龙名单</h3>
+      <p>每行一人，格式支持 <code>1.杰克（豪华版）</code>、<code>薇薇 普通</code> 或直接写昵称（默认普通版）。导入将替换当前名单。</p>
+      <textarea id="batchTextarea" placeholder="1.杰克（豪华版）&#10;2.提比（豪华版）&#10;3.薇薇（普通版）"></textarea>
+      <div class="modal-actions">
+        <button type="button" onclick="closeBatchModal()">取消</button>
+        <button type="button" class="btn-primary" onclick="applyBatchImport()">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'star_valley_pass_relay_v1';
+
+    const DEFAULT_STATE = {
+      config: {
+        normalPrice: 40,
+        deluxePrice: 70,
+        leadCost: 28
+      },
+      members: [
+        { name: '杰克', tier: 'deluxe', status: 'pending' },
+        { name: '提比', tier: 'deluxe', status: 'pending' },
+        { name: '皮皮桐', tier: 'deluxe', status: 'pending' },
+        { name: '薇薇', tier: 'normal', status: 'pending' },
+        { name: '可可亚', tier: 'deluxe', status: 'pending' },
+        { name: '小橘', tier: 'deluxe', status: 'pending' },
+        { name: '小寒', tier: 'deluxe', status: 'pending' },
+        { name: '二言', tier: 'normal', status: 'pending' },
+        { name: '537', tier: 'normal', status: 'pending' },
+        { name: '三水', tier: 'normal', status: 'pending' }
+      ]
+    };
+
+    const STATUS_ORDER = ['pending', 'paid', 'done'];
+    const STATUS_META = {
+      pending: { label: '待操作', icon: 'fa-clock-o', cls: '' },
+      paid: { label: '已转上家', icon: 'fa-exchange', cls: 'paid' },
+      done: { label: '已传出', icon: 'fa-check-circle', cls: 'done' }
+    };
+
+    let state = loadInitialState();
+    let editingIndex = -1;
+    let dragSourceIndex = null;
+
+    function cloneDefaultState() {
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function encodeStateToParam(obj) {
+      const json = JSON.stringify({
+        c: [obj.config.normalPrice, obj.config.deluxePrice, obj.config.leadCost],
+        m: obj.members.map(item => [
+          item.name,
+          item.tier === 'deluxe' ? 1 : 0,
+          item.status === 'paid' ? 1 : (item.status === 'done' ? 2 : 0)
+        ])
+      });
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeStateFromParam(encoded) {
+      try {
+        let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+        while (base64.length % 4) base64 += '=';
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) {
+          bytes[i] = bin.charCodeAt(i);
+        }
+        const parsed = JSON.parse(new TextDecoder().decode(bytes));
+        if (!parsed || !Array.isArray(parsed.m)) return null;
+
+        const c = Array.isArray(parsed.c) ? parsed.c : [40, 70, 28];
+        return {
+          config: {
+            normalPrice: Number(c[0]) >= 0 ? Number(c[0]) : 40,
+            deluxePrice: Number(c[1]) >= 0 ? Number(c[1]) : 70,
+            leadCost: Number(c[2]) >= 0 ? Number(c[2]) : 28
+          },
+          members: parsed.m
+            .filter(row => Array.isArray(row) && String(row[0] || '').trim())
+            .map(row => ({
+              name: String(row[0]).trim().slice(0, 24),
+              tier: row[1] === 1 ? 'deluxe' : 'normal',
+              status: row[2] === 2 ? 'done' : (row[2] === 1 ? 'paid' : 'pending')
+            }))
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function loadInitialState() {
+      const params = new URLSearchParams(window.location.search);
+      const urlData = params.get('s');
+      if (urlData) {
+        const decoded = decodeStateFromParam(urlData);
+        if (decoded && decoded.members.length > 0) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(decoded));
+          return decoded;
+        }
+      }
+
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.members) && parsed.config) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        // ignore broken storage
+      }
+      return cloneDefaultState();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // ignore storage quota errors
+      }
+    }
+
+    function tierLabel(tier) {
+      return tier === 'deluxe' ? '豪华版' : '普通版';
+    }
+
+    function tierPrice(tier) {
+      return tier === 'deluxe' ? state.config.deluxePrice : state.config.normalPrice;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatMoney(num) {
+      return Number(num).toFixed(2);
+    }
+
+    function render() {
+      const members = state.members;
+      const total = members.length;
+      const deluxeCount = members.filter(m => m.tier === 'deluxe').length;
+      const normalCount = total - deluxeCount;
+      const leadName = total > 0 ? members[0].name : '暂无';
+      const leadCost = state.config.leadCost;
+      const perPerson = total > 0 ? leadCost / total : 0;
+      const leadReceive = total > 1 ? perPerson * (total - 1) : 0;
+      const doneCount = members.filter(m => m.status === 'done').length;
+
+      // Sync config inputs
+      document.getElementById('cfgNormalPrice').value = state.config.normalPrice;
+      document.getElementById('cfgDeluxePrice').value = state.config.deluxePrice;
+      document.getElementById('cfgLeadCost').value = state.config.leadCost;
+
+      const tierSelect = document.getElementById('newMemberTier');
+      tierSelect.options[0].textContent = `豪华版 (${state.config.deluxePrice}元)`;
+      tierSelect.options[1].textContent = `普通版 (${state.config.normalPrice}元)`;
+
+      // Header & Rules
+      document.getElementById('headerCountBadge').textContent = `共 ${total} 人`;
+      document.getElementById('ruleNormalPrice').textContent = state.config.normalPrice;
+      document.getElementById('ruleDeluxePrice').textContent = state.config.deluxePrice;
+      document.getElementById('ruleLeadName').textContent = leadName;
+      document.getElementById('ruleLeadCost').textContent = leadCost;
+
+      // Summary Cards
+      document.getElementById('statTotalCount').textContent = `${total} 人`;
+      document.getElementById('statTierBreakdown').textContent = `豪华版 ${deluxeCount} 人 / 普通版 ${normalCount} 人`;
+      document.getElementById('statLeadCost').textContent = `${leadCost} 元`;
+      document.getElementById('statLeadOwner').textContent = total > 0 ? `车头：${leadName}（第 1 位）` : '请先添加成员';
+      document.getElementById('statPerPerson').textContent = total > 0 ? `${formatMoney(perPerson)} 元` : '0.00 元';
+      document.getElementById('statPerPersonFormula').textContent = total > 0
+        ? `${leadCost} ÷ ${total} = ${formatMoney(perPerson)} 元/人`
+        : '暂无成员';
+      document.getElementById('statLeadReceive').textContent = `${formatMoney(leadReceive)} 元`;
+      document.getElementById('statLeadReceiveSub').textContent = total > 1
+        ? `其余 ${total - 1} 人各转车头 ${formatMoney(perPerson)} 元`
+        : '仅 1 人时无需他人转账';
+
+      document.getElementById('progressSummary').textContent = `传火进度：${doneCount} / ${total} 已传出`;
+
+      // Table rows
+      const tbody = document.getElementById('relayTableBody');
+      if (total === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:28px; color: var(--text-muted);">名单为空，请在上方添加成员或点击「重置默认」。</td></tr>';
+        return;
+      }
+
+      const isScreenshot = document.body.classList.contains('screenshot-mode');
+
+      tbody.innerHTML = members.map((member, index) => {
+        const prev = index > 0 ? members[index - 1] : null;
+        const next = index < total - 1 ? members[index + 1] : null;
+        const isLead = index === 0;
+        const isTail = index === total - 1;
+        const statusMeta = STATUS_META[member.status] || STATUS_META.pending;
+
+        const roleHtml = [
+          isLead ? '<span class="role-tag role-lead">车头</span>' : '',
+          isTail && total > 1 ? '<span class="role-tag role-tail">队尾</span>' : ''
+        ].join('');
+
+        const nameHtml = editingIndex === index && !isScreenshot
+          ? `<input class="name-input" type="text" value="${escapeHtml(member.name)}" maxlength="24"
+               onblur="finishEditName(${index}, this.value)"
+               onkeydown="if(event.key==='Enter'){this.blur()} else if(event.key==='Escape'){editingIndex=-1;render();}"
+               autofocus>`
+          : `<span class="member-name" ${isScreenshot ? '' : `onclick="startEditName(${index})" title="点击修改昵称" style="cursor:pointer;"`}>${escapeHtml(member.name)}</span>`;
+
+        const payHtml = prev
+          ? `<span class="action-pay">给 <strong>#${index} ${escapeHtml(prev.name)}</strong> 转 <strong>${tierPrice(member.tier)} 元</strong></span>`
+          : '<span class="action-muted">车头首发，无需转上家</span>';
+
+        const buyHtml = next
+          ? `<span class="action-buy">买【<strong>${tierLabel(next.tier)}</strong>】送 <strong>#${index + 2} ${escapeHtml(next.name)}</strong></span>`
+          : '<span class="action-muted">当前为队尾，暂无需买新卡</span>';
+
+        const splitHtml = isLead
+          ? `<span class="split-amount" style="color: var(--primary-dark);">收 ${formatMoney(leadReceive)} 元</span>`
+          : `<span class="split-amount">转 ${escapeHtml(leadName)} ${formatMoney(perPerson)} 元</span>`;
+
+        const tierClass = member.tier === 'deluxe' ? 'tier-deluxe' : 'tier-normal';
+        const tierToggleAttr = isScreenshot
+          ? ''
+          : `onclick="toggleTier(${index})" title="点击切换普通版/豪华版"`;
+
+        const statusBtnAttr = isScreenshot
+          ? ''
+          : `onclick="cycleStatus(${index})" title="点击切换进度状态"`;
+
+        return `
+          <tr class="relay-row ${member.status === 'done' ? 'is-done' : ''}"
+              draggable="${!isScreenshot}"
+              ondragstart="handleDragStart(event, ${index})"
+              ondragover="handleDragOver(event, ${index})"
+              ondragleave="handleDragLeave(event)"
+              ondrop="handleDrop(event, ${index})"
+              ondragend="handleDragEnd()">
+            <td class="order-cell">
+              <span class="drag-handle edit-only" title="上下拖拽调顺序"><i class="fa fa-bars"></i></span>
+              <span class="order-num">${index + 1}</span>
+            </td>
+            <td class="member-cell" data-label="成员">
+              <div class="member-name-wrap">
+                ${nameHtml}
+                ${roleHtml}
+              </div>
+            </td>
+            <td data-label="本人需要">
+              <span class="tier-badge ${tierClass} ${isScreenshot ? '' : 'tier-toggle'}" ${tierToggleAttr}>
+                ${tierLabel(member.tier)} (${tierPrice(member.tier)}元)
+              </span>
+            </td>
+            <td data-label="① 转钱给上家">${payHtml}</td>
+            <td data-label="② 买卡传给下家">${buyHtml}</td>
+            <td data-label="③ 结束平摊">${splitHtml}</td>
+            <td data-label="进度">
+              <button type="button" class="status-pill ${statusMeta.cls}" ${statusBtnAttr}>
+                <i class="fa ${statusMeta.icon}"></i> ${statusMeta.label}
+              </button>
+            </td>
+            <td class="ops-cell edit-only">
+              <button type="button" class="icon-btn" onclick="moveMember(${index}, -1)" ${index === 0 ? 'disabled' : ''} title="上移">
+                <i class="fa fa-arrow-up"></i>
+              </button>
+              <button type="button" class="icon-btn" onclick="moveMember(${index}, 1)" ${index === total - 1 ? 'disabled' : ''} title="下移">
+                <i class="fa fa-arrow-down"></i>
+              </button>
+              <button type="button" class="icon-btn" onclick="startEditName(${index})" title="改名">
+                <i class="fa fa-pencil"></i>
+              </button>
+              <button type="button" class="icon-btn btn-danger" onclick="removeMember(${index})" title="删除">
+                <i class="fa fa-trash-o"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleAddMember(event) {
+      event.preventDefault();
+      const input = document.getElementById('newMemberName');
+      const tier = document.getElementById('newMemberTier').value;
+      const name = input.value.trim();
+      if (!name) return;
+
+      state.members.push({ name, tier, status: 'pending' });
+      input.value = '';
+      saveState();
+      render();
+      showToast(`已添加：${name}（${tierLabel(tier)}）`);
+    }
+
+    function toggleTier(index) {
+      const m = state.members[index];
+      if (!m) return;
+      m.tier = m.tier === 'deluxe' ? 'normal' : 'deluxe';
+      saveState();
+      render();
+    }
+
+    function cycleStatus(index) {
+      const m = state.members[index];
+      if (!m) return;
+      const nextIdx = (STATUS_ORDER.indexOf(m.status) + 1) % STATUS_ORDER.length;
+      m.status = STATUS_ORDER[nextIdx];
+      saveState();
+      render();
+    }
+
+    function moveMember(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= state.members.length) return;
+      const [moved] = state.members.splice(index, 1);
+      state.members.splice(target, 0, moved);
+      saveState();
+      render();
+    }
+
+    function removeMember(index) {
+      const m = state.members[index];
+      if (!m) return;
+      state.members.splice(index, 1);
+      if (editingIndex === index) editingIndex = -1;
+      saveState();
+      render();
+      showToast(`已移除：${m.name}`);
+    }
+
+    function startEditName(index) {
+      editingIndex = index;
+      render();
+      const input = document.querySelector('.name-input');
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function finishEditName(index, val) {
+      const trimmed = String(val || '').trim();
+      if (trimmed && state.members[index]) {
+        state.members[index].name = trimmed.slice(0, 24);
+        saveState();
+      }
+      editingIndex = -1;
+      render();
+    }
+
+    function updateConfig() {
+      const normalPrice = Math.max(0, Number(document.getElementById('cfgNormalPrice').value) || 0);
+      const deluxePrice = Math.max(0, Number(document.getElementById('cfgDeluxePrice').value) || 0);
+      const leadCost = Math.max(0, Number(document.getElementById('cfgLeadCost').value) || 0);
+      state.config = { normalPrice, deluxePrice, leadCost };
+      saveState();
+      render();
+    }
+
+    function toggleSettings() {
+      const panel = document.getElementById('settingsPanel');
+      panel.style.display = panel.style.display === 'none' ? 'grid' : 'none';
+    }
+
+    function toggleScreenshotMode() {
+      editingIndex = -1;
+      document.body.classList.toggle('screenshot-mode');
+      render();
+    }
+
+    function resetDefault() {
+      if (!confirm('确认恢复为默认 10 人接龙名单和初始单价吗？')) return;
+      state = cloneDefaultState();
+      editingIndex = -1;
+      saveState();
+      if (window.location.search) {
+        window.history.replaceState(null, '', window.location.pathname);
+      }
+      render();
+      showToast('已恢复默认 10 人名单');
+    }
+
+    // Drag and Drop sorting
+    function handleDragStart(event, index) {
+      dragSourceIndex = index;
+      event.dataTransfer.effectAllowed = 'move';
+      event.currentTarget.classList.add('dragging');
+    }
+
+    function handleDragOver(event, index) {
+      event.preventDefault();
+      event.dataTransfer.dropEffect = 'move';
+      if (dragSourceIndex !== null && dragSourceIndex !== index) {
+        event.currentTarget.classList.add('drag-over');
+      }
+    }
+
+    function handleDragLeave(event) {
+      event.currentTarget.classList.remove('drag-over');
+    }
+
+    function handleDrop(event, targetIndex) {
+      event.preventDefault();
+      event.currentTarget.classList.remove('drag-over');
+      if (dragSourceIndex === null || dragSourceIndex === targetIndex) return;
+
+      const [moved] = state.members.splice(dragSourceIndex, 1);
+      state.members.splice(targetIndex, 0, moved);
+      dragSourceIndex = null;
+      saveState();
+      render();
+    }
+
+    function handleDragEnd() {
+      dragSourceIndex = null;
+      document.querySelectorAll('.relay-row').forEach(el => {
+        el.classList.remove('dragging', 'drag-over');
+      });
+    }
+
+    // Share URL & Group Text
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('复制失败，请手动复制');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copyShareUrl() {
+      const encoded = encodeStateToParam(state);
+      const url = `${window.location.origin}${window.location.pathname}?s=${encoded}`;
+      window.history.replaceState(null, '', `?s=${encoded}`);
+      copyText(url, '已复制同步网址，发到群里大家打开就是最新顺序');
+    }
+
+    function copyGroupText() {
+      const members = state.members;
+      const total = members.length;
+      if (total === 0) {
+        showToast('名单为空，无法生成文案');
+        return;
+      }
+
+      const leadName = members[0].name;
+      const perPerson = formatMoney(state.config.leadCost / total);
+      const lines = [
+        `【星布谷地季卡传火接龙｜共 ${total} 人】`,
+        `规则：只需转钱给上一个人（普通版 ${state.config.normalPrice} 元 / 豪华版 ${state.config.deluxePrice} 元）；买卡前看下一个人要什么版本再购入。`,
+        `传火结束后平摊车头（${leadName}）的 ${state.config.leadCost} 元，每人 ${perPerson} 元。`,
+        ''
+      ];
+
+      members.forEach((m, i) => {
+        const prev = i > 0 ? members[i - 1] : null;
+        const next = i < total - 1 ? members[i + 1] : null;
+        const payText = prev ? `给 #${i} ${prev.name} 转${tierPrice(m.tier)}元` : '车头无需转上家';
+        const buyText = next ? `买【${tierLabel(next.tier)}】给 #${i + 2} ${next.name}` : '队尾暂无需买卡';
+        const splitText = i === 0 ? `收平摊 ${formatMoney((state.config.leadCost / total) * (total - 1))}元` : `结束转${leadName} ${perPerson}元`;
+        lines.push(`${i + 1}. ${m.name}（${tierLabel(m.tier)}）：${payText} ｜ ${buyText} ｜ ${splitText}`);
+      });
+
+      copyText(lines.join('\n'), '已复制群接龙文案，可直接粘贴发群');
+    }
+
+    // Batch import
+    function openBatchModal() {
+      const preview = state.members
+        .map((m, i) => `${i + 1}.${m.name}（${tierLabel(m.tier)}）`)
+        .join('\n');
+      document.getElementById('batchTextarea').value = preview;
+      document.getElementById('batchModal').classList.add('open');
+    }
+
+    function closeBatchModal() {
+      document.getElementById('batchModal').classList.remove('open');
+    }
+
+    function applyBatchImport() {
+      const raw = document.getElementById('batchTextarea').value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+
+      for (const line of lines) {
+        const isDeluxe = /豪华/.test(line);
+        const isNormal = /普通/.test(line);
+        let name = line
+          .replace(/^\d+[\.、\s\)\]]+/, '')
+          .replace(/[（(][^）)]*[）)]/g, '')
+          .replace(/\s*(豪华版|普通版|豪华|普通)\s*$/g, '')
+          .trim();
+
+        if (!name) continue;
+        parsed.push({
+          name: name.slice(0, 24),
+          tier: isDeluxe ? 'deluxe' : (isNormal ? 'normal' : 'normal'),
+          status: 'pending'
+        });
+      }
+
+      if (parsed.length === 0) {
+        showToast('未识别到有效成员，请检查格式');
+        return;
+      }
+
+      state.members = parsed;
+      editingIndex = -1;
+      saveState();
+      closeBatchModal();
+      render();
+      showToast(`已导入 ${parsed.length} 位成员`);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('show');
+      }, 2400);
+    }
+
+    render();
+  </script>
+</body>
+</html>
