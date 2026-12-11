@@ -1136,16 +1136,17 @@
         </div>
       </div>
 
-      <form class="add-row" onsubmit="handleAddMember(event)">
-        <input type="text" id="newMemberName" placeholder="输入新成员昵称" maxlength="24" required>
+      <div class="add-row">
+        <input type="text" id="newMemberName" placeholder="输入新成员昵称" maxlength="24"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();handleAddMember();}">
         <select id="newMemberTier" aria-label="选择季卡版本">
           <option value="deluxe">豪华版 (70元)</option>
           <option value="normal">普通版 (40元)</option>
         </select>
-        <button type="submit" class="tool-btn primary">
+        <button type="button" class="tool-btn primary" onclick="handleAddMember()">
           <i class="fa fa-plus"></i> 添加成员
         </button>
-      </form>
+      </div>
 
       <div class="admin-list" id="adminList"></div>
 
@@ -1336,6 +1337,10 @@
 
     function saveState() {
       saveStateObj(state);
+      if (window.history && window.history.replaceState) {
+        const encoded = encodeStateToParam(state);
+        window.history.replaceState(null, '', `?s=${encoded}`);
+      }
     }
 
     function tierLabel(tier) {
@@ -1629,9 +1634,6 @@
       member.done = Boolean(isDone);
       saveState();
 
-      const encoded = encodeStateToParam(state);
-      window.history.replaceState(null, '', `?s=${encoded}`);
-
       const nextIdx = getCurrentActiveIndex();
       const syncBanner = document.getElementById('syncBanner');
       const syncMsg = document.getElementById('syncBannerMsg');
@@ -1656,17 +1658,26 @@
     }
 
     function handleAddMember(event) {
-      event.preventDefault();
+      if (event && event.preventDefault) event.preventDefault();
       const input = document.getElementById('newMemberName');
       const tier = document.getElementById('newMemberTier').value;
-      const name = input.value.trim();
-      if (!name) return;
+      const name = String(input.value || '').trim();
+      if (!name) {
+        showToast('请先输入成员昵称');
+        if (input && input.focus) input.focus();
+        return;
+      }
 
-      state.members.push({ name, tier, done: false });
+      state.members.push({ name: name.slice(0, 24), tier, done: false });
       input.value = '';
       saveState();
       render();
-      showToast(`已添加：${name}`);
+
+      const syncBanner = document.getElementById('syncBanner');
+      const syncMsg = document.getElementById('syncBannerMsg');
+      syncMsg.textContent = `已添加【${name.slice(0, 24)}】（当前共 ${state.members.length} 人），点击右侧复制最新链接发群里`;
+      syncBanner.classList.add('show');
+      showToast(`已添加：${name.slice(0, 24)}（共 ${state.members.length} 人）`);
     }
 
     function renameMember(index, val) {
@@ -1727,7 +1738,7 @@
     function resetDefault() {
       if (!confirm('确认恢复默认 10 人名单和初始单价吗？')) return;
       state = cloneDefaultState();
-      saveState();
+      saveStateObj(state);
       document.getElementById('syncBanner').classList.remove('show');
       if (window.location.search) {
         window.history.replaceState(null, '', window.location.pathname);
