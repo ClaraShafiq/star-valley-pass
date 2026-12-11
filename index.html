@@ -3,35 +3,36 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>星布谷地 · 沐雪季季卡传火接龙</title>
+  <title>星布谷地 · 沐雪季季卡传火计算器</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.3.0/css/font-awesome.min.css">
   <style>
     :root {
       --bg-top: #dceaf5;
       --bg-bottom: #f6f2ea;
-      --surface: rgba(255, 255, 255, 0.94);
-      --surface-warm: #fffaf2;
-      --surface-frost: #f2f7fc;
-      --border: #dde6ee;
-      --border-warm: #ebd8be;
-      --text: #2a313b;
-      --text-muted: #667280;
-      --frost-blue: #3b6f9c;
-      --frost-light: #e6f1fa;
-      --amber: #d9822b;
-      --amber-deep: #b05e12;
-      --amber-light: #fff3e0;
-      --wood: #6e4e37;
-      --done-green: #2c7a51;
-      --done-bg: #e8f6ee;
-      --done-border: #b6dfc6;
+      --surface: rgba(255, 255, 255, 0.95);
+      --surface-soft: #f5f8fb;
+      --surface-warm: #fffaf1;
+      --border: #dce5ee;
+      --border-warm: #ebd5b4;
+      --text: #27303a;
+      --text-muted: #647180;
+      --frost: #356a96;
+      --frost-deep: #254f73;
+      --amber: #d47b24;
+      --amber-deep: #a5560c;
+      --amber-bg: #fff3e1;
+      --green: #27784e;
+      --green-bg: #e9f6ee;
+      --green-border: #b6dec6;
+      --red: #b53f2f;
+      --red-bg: #fcebe8;
       --deluxe-bg: #fff2dc;
       --deluxe-text: #a55606;
-      --deluxe-border: #f0cc93;
+      --deluxe-border: #efca91;
       --normal-bg: #e7f2fc;
       --normal-text: #245c8f;
-      --normal-border: #bddaf4;
-      --shadow: 0 8px 28px rgba(38, 59, 82, 0.08);
+      --normal-border: #bdd9f4;
+      --shadow: 0 8px 26px rgba(34, 54, 76, 0.08);
       --radius: 16px;
     }
 
@@ -42,60 +43,19 @@
     body {
       margin: 0;
       min-height: 100vh;
-      padding: 18px 14px 52px;
+      padding: 18px 14px 56px;
       background: linear-gradient(180deg, var(--bg-top) 0%, #eaf2f7 32%, var(--bg-bottom) 100%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       line-height: 1.5;
-      position: relative;
-      overflow-x: hidden;
-    }
-
-    /* Gentle snowfall */
-    .snow-layer {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      z-index: 0;
-    }
-
-    .snowflake {
-      position: absolute;
-      top: -12px;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.85);
-      box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-      animation: snowfall linear infinite;
-    }
-
-    @keyframes snowfall {
-      0% {
-        transform: translateY(-10px) translateX(0);
-        opacity: 0;
-      }
-      10% {
-        opacity: 0.85;
-      }
-      90% {
-        opacity: 0.7;
-      }
-      100% {
-        transform: translateY(105vh) translateX(24px);
-        opacity: 0;
-      }
     }
 
     .container {
-      max-width: 920px;
+      max-width: 980px;
       margin: 0 auto;
-      position: relative;
-      z-index: 1;
     }
 
-    /* Hero Banner */
+    /* Hero */
     .hero-card {
       position: relative;
       border-radius: 20px;
@@ -103,7 +63,7 @@
       box-shadow: var(--shadow);
       border: 1px solid rgba(255, 255, 255, 0.85);
       margin-bottom: 16px;
-      min-height: 188px;
+      min-height: 176px;
       display: flex;
       align-items: flex-end;
       background: #2f4558;
@@ -123,9 +83,9 @@
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(24, 38, 52, 0.16) 0%,
-        rgba(24, 38, 52, 0.56) 56%,
-        rgba(22, 34, 46, 0.86) 100%
+        rgba(22, 35, 48, 0.16) 0%,
+        rgba(22, 35, 48, 0.56) 54%,
+        rgba(20, 31, 43, 0.88) 100%
       );
     }
 
@@ -133,7 +93,7 @@
       position: relative;
       z-index: 2;
       width: 100%;
-      padding: 24px 24px 20px;
+      padding: 22px 24px 18px;
       color: #ffffff;
     }
 
@@ -144,33 +104,31 @@
       padding: 3px 11px;
       border-radius: 999px;
       background: rgba(255, 243, 224, 0.22);
-      border: 1px solid rgba(255, 232, 198, 0.48);
+      border: 1px solid rgba(255, 232, 198, 0.45);
       backdrop-filter: blur(6px);
       font-size: 12px;
       font-weight: 600;
-      color: #ffe9c7;
-      margin-bottom: 8px;
+      color: #ffe8c2;
+      margin-bottom: 7px;
     }
 
     .hero-title {
       margin: 0;
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 800;
-      letter-spacing: 0.4px;
-      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
     }
 
-    .hero-rule {
-      margin: 6px 0 0;
+    .hero-sub {
+      margin: 5px 0 0;
       font-size: 13.5px;
       color: rgba(255, 255, 255, 0.92);
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     }
 
-    /* Card Base */
+    /* Card */
     .card {
       background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.92);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
       padding: 18px 20px;
@@ -183,7 +141,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .section-title {
@@ -196,539 +154,91 @@
       gap: 8px;
     }
 
-    .section-hint {
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
-
-    /* Relay Progress Bar */
-    .progress-meta {
+    /* Price & Branch Guide Card */
+    .guide-wrap {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--amber-deep);
+      gap: 16px;
     }
 
-    .progress-track-bar {
-      width: 100%;
-      height: 8px;
-      border-radius: 999px;
-      background: #e9eff5;
-      overflow: hidden;
-      margin-bottom: 16px;
-    }
-
-    .progress-track-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #f3b25a 0%, #d9822b 60%, #2c7a51 100%);
-      transition: width 0.35s ease;
-    }
-
-    .relay-nodes {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
-      gap: 10px 6px;
-    }
-
-    .relay-node {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      padding: 8px 4px;
-      border-radius: 12px;
-      border: 1px solid transparent;
-      background: transparent;
-      cursor: pointer;
-      transition: all 0.16s ease;
-      font-family: inherit;
-    }
-
-    .relay-node:hover {
-      background: var(--surface-frost);
-      border-color: var(--border);
-      transform: translateY(-1px);
-    }
-
-    .node-circle {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 14px;
-      font-weight: 800;
-      margin-bottom: 6px;
-      border: 2px solid #cfdce8;
-      background: #ffffff;
-      color: #7b8998;
-      transition: all 0.2s ease;
-    }
-
-    .relay-node.is-done .node-circle {
-      background: var(--done-green);
-      border-color: var(--done-green);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(44, 122, 81, 0.24);
-    }
-
-    .relay-node.is-active {
-      background: var(--amber-light);
-      border-color: var(--border-warm);
-    }
-
-    .relay-node.is-active .node-circle {
-      background: linear-gradient(135deg, #f09e3e 0%, #d9761c 100%);
-      border-color: #ffe2b8;
-      color: #ffffff;
-      box-shadow: 0 0 0 4px rgba(217, 130, 43, 0.22);
-      animation: pulseGlow 1.9s infinite;
-    }
-
-    @keyframes pulseGlow {
-      0%, 100% {
-        box-shadow: 0 0 0 3px rgba(217, 130, 43, 0.22);
-      }
-      50% {
-        box-shadow: 0 0 0 7px rgba(217, 130, 43, 0.08);
-      }
-    }
-
-    .node-name {
-      font-size: 12.5px;
-      font-weight: 700;
-      color: var(--text);
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .node-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-      margin-top: 1px;
-    }
-
-    .relay-node.is-active .node-sub {
-      color: var(--amber-deep);
-      font-weight: 700;
-    }
-
-    .relay-node.is-done .node-sub {
-      color: var(--done-green);
-    }
-
-    /* Current Active Spotlight Card */
-    .spotlight-card {
-      background: linear-gradient(135deg, #fffdf9 0%, #fff6e8 100%);
-      border: 1.5px solid #ecc996;
-      border-radius: 18px;
-      box-shadow: 0 10px 26px rgba(176, 94, 18, 0.1);
-      padding: 18px 20px;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 18px;
-    }
-
-    .spotlight-card.is-complete {
-      background: linear-gradient(135deg, #f6fcf8 0%, #e9f7ee 100%);
-      border-color: var(--done-border);
-      box-shadow: 0 10px 26px rgba(44, 122, 81, 0.1);
-    }
-
-    .spotlight-avatar {
-      width: 92px;
-      height: 92px;
+    .guide-avatar {
+      width: 78px;
+      height: 78px;
       border-radius: 16px;
       object-fit: cover;
-      flex-shrink: 0;
       border: 2px solid #ffffff;
-      box-shadow: 0 4px 14px rgba(110, 78, 55, 0.14);
+      box-shadow: 0 4px 12px rgba(60, 48, 36, 0.14);
+      flex-shrink: 0;
     }
 
-    .spotlight-body {
+    .guide-body {
       flex: 1;
       min-width: 0;
     }
 
-    .spotlight-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 2px 10px;
-      border-radius: 999px;
-      background: var(--amber);
-      color: #ffffff;
-      margin-bottom: 6px;
-    }
-
-    .spotlight-card.is-complete .spotlight-tag {
-      background: var(--done-green);
-    }
-
-    .spotlight-who {
-      margin: 0 0 10px;
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--wood);
+    .price-pills {
       display: flex;
       flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .price-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 8px;
-    }
-
-    .spotlight-steps {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 8px;
-    }
-
-    .step-box {
-      background: rgba(255, 255, 255, 0.85);
-      border: 1px solid #eedbc0;
+      gap: 6px;
+      padding: 5px 11px;
       border-radius: 10px;
-      padding: 9px 12px;
-      font-size: 13.5px;
-      color: var(--text);
-    }
-
-    .step-box-label {
-      font-size: 11.5px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 2px;
-    }
-
-    .step-box strong {
-      color: var(--amber-deep);
-    }
-
-    .spotlight-action {
-      flex-shrink: 0;
-    }
-
-    .btn-confirm-big {
-      background: linear-gradient(135deg, #e58e35 0%, #c86c16 100%);
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 18px;
-      font-size: 14.5px;
-      font-weight: 700;
-      cursor: pointer;
-      box-shadow: 0 4px 14px rgba(200, 108, 22, 0.28);
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: transform 0.14s ease, filter 0.14s ease;
-    }
-
-    .btn-confirm-big:hover {
-      transform: translateY(-1px);
-      filter: brightness(1.04);
-    }
-
-    /* Relay List Cards */
-    .member-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .member-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      transition: all 0.15s ease;
-    }
-
-    .member-item.is-active {
-      background: var(--surface-warm);
-      border-color: #e8c38e;
-      box-shadow: 0 2px 10px rgba(217, 130, 43, 0.08);
-    }
-
-    .member-item.is-done {
-      background: #f5fbf7;
-      border-color: var(--done-border);
-    }
-
-    .member-left {
-      display: flex;
-      align-items: center;
-      gap: 11px;
-      min-width: 0;
-      flex: 1;
-    }
-
-    .order-pill {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: var(--surface-frost);
-      border: 1px solid var(--border);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 13px;
-      font-weight: 800;
-      color: var(--frost-blue);
-      flex-shrink: 0;
-    }
-
-    .member-item.is-active .order-pill {
-      background: var(--amber);
-      border-color: var(--amber);
-      color: #ffffff;
-    }
-
-    .member-item.is-done .order-pill {
-      background: var(--done-green);
-      border-color: var(--done-green);
-      color: #ffffff;
-    }
-
-    .member-main {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .member-title-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 7px;
-      margin-bottom: 2px;
-    }
-
-    .member-name {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .role-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 999px;
-    }
-
-    .role-lead {
-      background: #fcebe8;
-      color: #b53f2f;
-    }
-
-    .role-tail {
-      background: #eef0fa;
-      color: #4f589e;
-    }
-
-    .role-now {
-      background: var(--amber);
-      color: #ffffff;
-    }
-
-    .tier-badge {
-      display: inline-flex;
-      align-items: center;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 700;
       border: 1px solid transparent;
     }
 
-    .tier-deluxe {
-      background: var(--deluxe-bg);
-      color: var(--deluxe-text);
-      border-color: var(--deluxe-border);
-    }
-
-    .tier-normal {
+    .price-pill.normal {
       background: var(--normal-bg);
       color: var(--normal-text);
       border-color: var(--normal-border);
     }
 
-    .member-instruction {
-      font-size: 13.5px;
-      color: #414b57;
+    .price-pill.deluxe {
+      background: var(--deluxe-bg);
+      color: var(--deluxe-text);
+      border-color: var(--deluxe-border);
     }
 
-    .member-instruction strong {
-      color: var(--frost-blue);
-    }
-
-    .member-instruction .pay-highlight {
-      color: #b5452e;
-      font-weight: 700;
-    }
-
-    .status-btn {
-      flex-shrink: 0;
-      font-family: inherit;
-      cursor: pointer;
-      border-radius: 999px;
-      padding: 6px 13px;
-      font-size: 12.5px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: all 0.14s ease;
-    }
-
-    .status-btn:hover {
-      background: var(--surface-frost);
-      border-color: #b7cade;
-    }
-
-    .status-btn.is-active {
-      background: var(--amber-light);
-      border-color: #ecc692;
+    .price-pill.warn {
+      background: var(--amber-bg);
       color: var(--amber-deep);
+      border-color: var(--border-warm);
     }
 
-    .status-btn.is-done {
-      background: var(--done-bg);
-      border-color: var(--done-border);
-      color: var(--done-green);
-    }
-
-    /* Settlement Footer Bar */
-    .settlement-bar {
-      margin-top: 14px;
-      padding: 12px 15px;
-      border-radius: 12px;
-      background: var(--surface-frost);
-      border: 1px dashed #bcd1e3;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 13.5px;
-      color: #34485c;
-    }
-
-    .settlement-bar strong {
-      color: var(--frost-blue);
-    }
-
-    /* Sync Reminder Banner (appears after clicking Done!) */
-    .sync-banner {
-      display: none;
-      margin-bottom: 16px;
-      padding: 12px 16px;
-      border-radius: 14px;
-      background: #2b4459;
-      color: #ffffff;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      box-shadow: var(--shadow);
-    }
-
-    .sync-banner.show {
-      display: flex;
-    }
-
-    .sync-banner-text {
-      font-size: 13.5px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Organizer Toolbar & Drawer */
-    .bottom-tools {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 8px;
-    }
-
-    button.tool-btn {
-      font-family: inherit;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.9);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 8px 13px;
+    .branch-tip {
       font-size: 13px;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.14s ease;
+      color: #424d59;
+      background: var(--surface-soft);
+      border-left: 3px solid var(--frost);
+      padding: 8px 12px;
+      border-radius: 0 10px 10px 0;
     }
 
-    button.tool-btn:hover {
-      background: #ffffff;
-      border-color: #b8c7d6;
+    .branch-tip strong {
+      color: var(--frost-deep);
     }
 
-    button.tool-btn.primary {
-      background: var(--frost-blue);
-      border-color: var(--frost-blue);
-      color: #ffffff;
-    }
-
-    button.tool-btn.primary:hover {
-      filter: brightness(1.06);
-    }
-
-    button.tool-btn.danger {
-      color: #b53f2f;
-    }
-
-    button.tool-btn.danger:hover {
-      background: #fcebe8;
-      border-color: #e9bab3;
-    }
-
-    .admin-drawer {
-      display: none;
-      margin-top: 14px;
-    }
-
-    .admin-drawer.open {
-      display: block;
-    }
-
-    .admin-grid {
+    /* Controls & Inputs */
+    .controls-top {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 14px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
     .field-group label {
       display: block;
       font-size: 12px;
+      font-weight: 600;
       color: var(--text-muted);
       margin-bottom: 4px;
     }
@@ -741,7 +251,7 @@
       font-size: 13.5px;
       padding: 8px 10px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       background: #ffffff;
       color: var(--text);
       outline: none;
@@ -751,110 +261,369 @@
     input:focus,
     select:focus,
     textarea:focus {
-      border-color: var(--frost-blue);
-      box-shadow: 0 0 0 2px rgba(59, 111, 156, 0.14);
+      border-color: var(--frost);
+      box-shadow: 0 0 0 2px rgba(53, 106, 150, 0.14);
     }
 
     .add-row {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 14px;
+      align-items: center;
     }
 
     .add-row input[type="text"] {
-      flex: 1 1 180px;
+      flex: 1 1 200px;
       width: auto;
     }
 
     .add-row select {
       width: auto;
-      min-width: 140px;
+      min-width: 150px;
     }
 
-    .admin-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .admin-row {
+    .action-bar {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
       gap: 8px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: #fafcff;
-      border: 1px solid var(--border);
+      margin-top: 12px;
     }
 
-    .admin-row.dragging {
-      opacity: 0.45;
-    }
-
-    .admin-row.drag-over {
-      box-shadow: inset 0 2px 0 0 var(--frost-blue);
-    }
-
-    .admin-row-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 180px;
-    }
-
-    .drag-handle {
-      color: #8f9ead;
-      cursor: grab;
-      padding: 4px;
-    }
-
-    .admin-name-input {
-      max-width: 140px !important;
-      padding: 5px 8px !important;
-      font-weight: 600;
-    }
-
-    .admin-row-ops {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .mini-btn {
+    button {
       font-family: inherit;
       cursor: pointer;
       border: 1px solid var(--border);
       background: #ffffff;
       color: var(--text);
-      border-radius: 7px;
-      padding: 4px 8px;
-      font-size: 12px;
+      border-radius: 9px;
+      padding: 7px 12px;
+      font-size: 13px;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.14s ease;
     }
 
-    .mini-btn:disabled {
+    button:hover {
+      background: var(--surface-soft);
+      border-color: #bdcad8;
+    }
+
+    button.btn-primary {
+      background: var(--frost);
+      border-color: var(--frost);
+      color: #ffffff;
+    }
+
+    button.btn-primary:hover {
+      background: var(--frost-deep);
+    }
+
+    button.btn-amber {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #ffffff;
+    }
+
+    button.btn-amber:hover {
+      filter: brightness(0.95);
+    }
+
+    button.btn-danger {
+      color: var(--red);
+    }
+
+    button.btn-danger:hover {
+      background: var(--red-bg);
+      border-color: #eab9b2;
+    }
+
+    button:disabled {
       opacity: 0.4;
       cursor: not-allowed;
     }
 
-    .mini-btn.danger {
-      color: #b53f2f;
+    .price-settings {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border);
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
     }
 
-    .admin-footer-actions {
+    .price-settings.open {
+      display: grid;
+    }
+
+    /* Order Check Banner */
+    .status-banner {
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13.5px;
+      box-shadow: var(--shadow);
     }
 
-    /* Modals */
+    .status-banner.ok {
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: #1f5c3d;
+    }
+
+    .status-banner.warn {
+      background: var(--amber-bg);
+      border: 1px solid var(--border-warm);
+      color: #7d4108;
+    }
+
+    .status-banner-msg {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    /* Summary Grid */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 14px;
+      padding: 13px 15px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .stat-sub {
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Relay List */
+    .member-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .member-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      transition: all 0.14s ease;
+    }
+
+    .member-row.is-upgrade {
+      background: var(--surface-warm);
+      border-color: var(--border-warm);
+    }
+
+    .member-row.dragging {
+      opacity: 0.45;
+    }
+
+    .member-row.drag-over {
+      box-shadow: inset 0 3px 0 0 var(--frost);
+    }
+
+    .row-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1 1 420px;
+      min-width: 0;
+    }
+
+    .drag-handle {
+      color: #98a6b5;
+      cursor: grab;
+      padding: 5px 3px;
+      margin-top: 2px;
+    }
+
+    .order-num {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--frost-deep);
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .row-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .row-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .name-edit {
+      width: 118px !important;
+      padding: 3px 8px !important;
+      font-size: 14px !important;
+      font-weight: 700;
+    }
+
+    .tier-btn {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .tier-btn.deluxe {
+      background: var(--deluxe-bg);
+      color: var(--deluxe-text);
+      border-color: var(--deluxe-border);
+    }
+
+    .tier-btn.normal {
+      background: var(--normal-bg);
+      color: var(--normal-text);
+      border-color: var(--normal-border);
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .tag-lead {
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    .tag-first {
+      background: var(--surface-soft);
+      color: var(--frost-deep);
+    }
+
+    .tag-upgrade {
+      background: var(--amber);
+      color: #ffffff;
+    }
+
+    .row-detail {
+      font-size: 13px;
+      color: #404b57;
+    }
+
+    .row-detail .hl-pay {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .row-detail .hl-buy {
+      color: var(--frost-deep);
+      font-weight: 700;
+    }
+
+    .row-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .settle-pill {
+      padding: 5px 10px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: right;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .settle-pill.refund {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      color: var(--green);
+    }
+
+    .settle-pill.pay {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .settle-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .mini-ops {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    /* Share text preview */
+    .share-preview {
+      width: 100%;
+      min-height: 150px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      background: #f8fafc;
+      resize: vertical;
+    }
+
+    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -873,89 +642,26 @@
 
     .modal-card {
       background: #ffffff;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      max-width: 440px;
-      width: 100%;
-      padding: 22px 22px 20px;
-      box-shadow: 0 18px 42px rgba(18, 28, 40, 0.24);
-      text-align: center;
-    }
-
-    .modal-card.wide {
-      max-width: 500px;
-      text-align: left;
-    }
-
-    .modal-sheep {
-      width: 74px;
-      height: 74px;
       border-radius: 16px;
-      object-fit: cover;
-      margin-bottom: 10px;
-      border: 2px solid #f2e4ce;
+      max-width: 500px;
+      width: 100%;
+      padding: 20px;
+      box-shadow: 0 18px 42px rgba(18, 28, 40, 0.24);
     }
 
-    .modal-title {
+    .modal-card h3 {
       margin: 0 0 8px;
-      font-size: 19px;
-      font-weight: 800;
-      color: var(--text);
+      font-size: 16px;
     }
 
-    .modal-desc {
-      margin: 0 0 16px;
-      font-size: 13.5px;
+    .modal-card p {
+      margin: 0 0 10px;
+      font-size: 13px;
       color: var(--text-muted);
-      background: var(--surface-frost);
-      border-radius: 10px;
-      padding: 10px 12px;
-      line-height: 1.6;
-    }
-
-    .modal-choice-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .btn-done-choice {
-      background: linear-gradient(135deg, #2f8959 0%, #246c45 100%);
-      color: #ffffff;
-      border: none;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 15px;
-      font-weight: 800;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .btn-wait-choice {
-      background: #f2f5f8;
-      color: #4c5966;
-      border: 1px solid #d5dfe9;
-      border-radius: 12px;
-      padding: 12px 14px;
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      font-family: inherit;
-    }
-
-    .modal-close-link {
-      margin-top: 12px;
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      cursor: pointer;
-      font-family: inherit;
     }
 
     .modal-card textarea {
-      min-height: 160px;
-      resize: vertical;
+      min-height: 170px;
       margin-bottom: 12px;
     }
 
@@ -988,44 +694,28 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 680px) {
-      .hero-title {
-        font-size: 21px;
+    @media (max-width: 760px) {
+      .controls-top {
+        grid-template-columns: 1fr;
       }
 
-      .spotlight-card {
+      .summary-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .guide-wrap {
         flex-direction: column;
         align-items: flex-start;
       }
 
-      .spotlight-avatar {
-        width: 72px;
-        height: 72px;
-      }
-
-      .spotlight-action {
+      .row-right {
         width: 100%;
-      }
-
-      .btn-confirm-big {
-        width: 100%;
-        justify-content: center;
-      }
-
-      .member-item {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .status-btn {
-        align-self: flex-end;
+        justify-content: space-between;
       }
     }
   </style>
 </head>
 <body>
-  <div class="snow-layer" id="snowLayer" aria-hidden="true"></div>
-
   <div class="container">
     <!-- 沐雪季主题横幅 -->
     <header class="hero-card">
@@ -1035,164 +725,147 @@
         <div class="hero-kicker">
           <i class="fa fa-snowflake-o"></i> 星布谷地 · 沐雪季：冬日得闲时
         </div>
-        <h1 class="hero-title">季卡传火接龙进度表</h1>
-        <p class="hero-rule" id="heroRuleLine">
-          只需转钱给上一位（普通 40 元 / 豪华 70 元），买卡看下一位要什么版本，结束按人数平摊车头 28 元
-        </p>
+        <h1 class="hero-title">季卡传火计算器（公共版）</h1>
+        <p class="hero-sub">自己本地算账专用：设好车头、加入人数与版本，自动算清防坑顺序、转账指令与结束平摊金额</p>
       </div>
     </header>
 
-    <!-- 点完“搞定！”后的复制分享提示 -->
-    <div class="sync-banner" id="syncBanner">
-      <div class="sync-banner-text">
-        <i class="fa fa-check-circle" style="color: #7ee0a8;"></i>
-        <span id="syncBannerMsg">进度已更新！把最新链接发到群里，大家点开就能接着传火</span>
-      </div>
-      <button type="button" class="tool-btn primary" onclick="copyShareUrl()">
-        <i class="fa fa-link"></i> 一键复制最新进度链接
-      </button>
-    </div>
-
-    <!-- 公开传火进度条 -->
+    <!-- 官方价格 & 分支规则说明 -->
     <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">
-          <i class="fa fa-fire" style="color: var(--amber);"></i>
-          沐雪季传火进度条
-        </h2>
-        <div class="progress-meta">
-          <span id="progressCountText">0 / 10 棒已点亮</span>
+      <div class="guide-wrap">
+        <img class="guide-avatar" src="./assets/sheep-lantern.jpg" alt="提灯小羊">
+        <div class="guide-body">
+          <div class="price-pills" id="pricePills"></div>
+          <div class="branch-tip">
+            <strong>分支核心口诀：</strong>豪华版可以当分支（拿了豪华既可 <strong>70 元</strong>传豪华，也可直接 <strong>40 元</strong>分出普通支线）；<strong>普通版只能一直普通！</strong>若普通版后面紧接豪华版，普通玩家需先给自己升舱再买豪华副卡（实付 <strong>120 元</strong>，多垫 <strong>20 元</strong>）。
+          </div>
         </div>
-      </div>
-
-      <div class="progress-track-bar">
-        <div class="progress-track-fill" id="progressBarFill" style="width: 0%;"></div>
-      </div>
-
-      <div class="relay-nodes" id="relayNodes"></div>
-
-      <div class="section-hint" style="margin-top: 10px; text-align: center;">
-        点击任意名字节点即可确认「搞定！」或「还没…」
       </div>
     </section>
 
-    <!-- 当前轮到谁：瞬间看懂操作大卡片 -->
-    <section class="spotlight-card" id="spotlightCard"></section>
-
-    <!-- 接龙清单 -->
+    <!-- 车头设置 & 添加成员 -->
     <section class="card">
       <div class="section-head">
         <h2 class="section-title">
-          <i class="fa fa-ticket" style="color: var(--frost-blue);"></i>
-          接龙顺位与操作
+          <i class="fa fa-sliders" style="color: var(--frost);"></i>
+          车队配置与加人
         </h2>
-        <span class="section-hint">找到自己的名字，点右侧按钮即可确认进度</span>
+        <button type="button" onclick="togglePriceSettings()">
+          <i class="fa fa-wrench"></i> 自定义单价
+        </button>
       </div>
 
-      <div class="member-list" id="memberList"></div>
-
-      <div class="settlement-bar" id="settlementBar"></div>
-    </section>
-
-    <!-- 底部简洁工具栏（组织者/分享用） -->
-    <div class="bottom-tools">
-      <button type="button" class="tool-btn primary" onclick="copyShareUrl()">
-        <i class="fa fa-link"></i> 复制同步链接
-      </button>
-      <button type="button" class="tool-btn" onclick="copyGroupText()">
-        <i class="fa fa-copy"></i> 复制群文案
-      </button>
-      <button type="button" class="tool-btn" id="toggleAdminBtn" onclick="toggleAdminDrawer()">
-        <i class="fa fa-cog"></i> 管理名单
-      </button>
-    </div>
-
-    <!-- 默认折叠的组织者管理抽屉 -->
-    <section class="card admin-drawer" id="adminDrawer">
-      <div class="section-head">
-        <h2 class="section-title">
-          <i class="fa fa-sliders" style="color: var(--frost-blue);"></i>
-          名单与规则管理（仅组织者调整用）
-        </h2>
-        <button type="button" class="mini-btn" onclick="toggleAdminDrawer()">收起</button>
-      </div>
-
-      <div class="admin-grid">
+      <div class="controls-top">
         <div class="field-group">
-          <label for="cfgLeadOwner">车头垫付 / 平摊收款人</label>
-          <input type="text" id="cfgLeadOwner" maxlength="24" value="可可亚" onchange="updateConfig()">
+          <label for="sponsorSelect">谁来垫付车头第 1 棒的 28 元差价？</label>
+          <select id="sponsorSelect" onchange="changeSponsor(this.value)"></select>
         </div>
         <div class="field-group">
-          <label for="cfgLeadCost">车头待平摊总额 (元)</label>
-          <input type="number" id="cfgLeadCost" min="0" step="0.5" value="28" onchange="updateConfig()">
-        </div>
-        <div class="field-group">
-          <label for="cfgNormalPrice">普通版转账 (元)</label>
-          <input type="number" id="cfgNormalPrice" min="0" step="1" value="40" onchange="updateConfig()">
-        </div>
-        <div class="field-group">
-          <label for="cfgDeluxePrice">豪华版转账 (元)</label>
-          <input type="number" id="cfgDeluxePrice" min="0" step="1" value="70" onchange="updateConfig()">
+          <label for="batchQuickBtn">快速整理队伍</label>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" class="btn-amber" onclick="sortDeluxeFirst()">
+              <i class="fa fa-magic"></i> 一键豪华排前（防升舱）
+            </button>
+            <button type="button" onclick="openBatchModal()">
+              <i class="fa fa-list-ul"></i> 批量粘贴名单
+            </button>
+          </div>
         </div>
       </div>
 
       <div class="add-row">
-        <input type="text" id="newMemberName" placeholder="输入新成员昵称" maxlength="24"
-               onkeydown="if(event.key==='Enter'){event.preventDefault();handleAddMember();}">
-        <select id="newMemberTier" aria-label="选择季卡版本">
-          <option value="deluxe">豪华版 (70元)</option>
-          <option value="normal">普通版 (40元)</option>
+        <input type="text" id="newMemberName" placeholder="输入成员昵称（例如：小星）" maxlength="24"
+               onkeydown="if(event.key==='Enter'){event.preventDefault();addMember();}">
+        <select id="newMemberTier" aria-label="选择版本">
+          <option value="deluxe">豪华版 (传火70元)</option>
+          <option value="normal">普通版 (传火40元)</option>
         </select>
-        <button type="button" class="tool-btn primary" onclick="handleAddMember()">
-          <i class="fa fa-plus"></i> 添加成员
+        <button type="button" class="btn-primary" onclick="addMember()">
+          <i class="fa fa-plus"></i> 加入队列
+        </button>
+        <button type="button" onclick="loadSampleTeam()">
+          <i class="fa fa-undo"></i> 示例车队
+        </button>
+        <button type="button" class="btn-danger" onclick="clearTeam()">
+          <i class="fa fa-trash-o"></i> 清空
         </button>
       </div>
 
-      <div class="admin-list" id="adminList"></div>
-
-      <div class="admin-footer-actions">
-        <button type="button" class="tool-btn" onclick="openBatchModal()">
-          <i class="fa fa-list-ul"></i> 批量导入名单
-        </button>
-        <button type="button" class="tool-btn" onclick="clearAllProgress()">
-          <i class="fa fa-refresh"></i> 重置传火进度
-        </button>
-        <button type="button" class="tool-btn danger" onclick="resetDefault()">
-          <i class="fa fa-undo"></i> 恢复默认 10 人
-        </button>
+      <div class="price-settings" id="priceSettings">
+        <div class="field-group">
+          <label for="cfgNormalSingle">普通单人原价 (元)</label>
+          <input type="number" id="cfgNormalSingle" min="0" step="1" onchange="updatePrices()">
+        </div>
+        <div class="field-group">
+          <label for="cfgNormalDual">普通双人原价 (元)</label>
+          <input type="number" id="cfgNormalDual" min="0" step="1" onchange="updatePrices()">
+        </div>
+        <div class="field-group">
+          <label for="cfgNormalRelay">普通传火价 (元)</label>
+          <input type="number" id="cfgNormalRelay" min="0" step="1" onchange="updatePrices()">
+        </div>
+        <div class="field-group">
+          <label for="cfgDeluxeSingle">豪华单人原价 (元)</label>
+          <input type="number" id="cfgDeluxeSingle" min="0" step="1" onchange="updatePrices()">
+        </div>
+        <div class="field-group">
+          <label for="cfgDeluxeDual">豪华双人原价 (元)</label>
+          <input type="number" id="cfgDeluxeDual" min="0" step="1" onchange="updatePrices()">
+        </div>
+        <div class="field-group">
+          <label for="cfgDeluxeRelay">豪华传火价 (元)</label>
+          <input type="number" id="cfgDeluxeRelay" min="0" step="1" onchange="updatePrices()">
+        </div>
+        <div class="field-group">
+          <label for="cfgUpgradeCost">普通升舱送豪华实扣 (元)</label>
+          <input type="number" id="cfgUpgradeCost" min="0" step="1" onchange="updatePrices()">
+        </div>
       </div>
     </section>
-  </div>
 
-  <!-- 确认弹窗：xx，操作好了吗？ -->
-  <div class="modal-backdrop" id="confirmModal" onclick="if(event.target === this) closeConfirmModal()">
-    <div class="modal-card">
-      <img class="modal-sheep" src="./assets/sheep-lantern.jpg" alt="提灯小羊">
-      <h3 class="modal-title" id="confirmModalTitle">操作好了吗？</h3>
-      <div class="modal-desc" id="confirmModalDesc"></div>
-      <div class="modal-choice-row">
-        <button type="button" class="btn-done-choice" onclick="confirmMemberStatus(true)">
-          <i class="fa fa-check"></i> 搞定！
-        </button>
-        <button type="button" class="btn-wait-choice" onclick="confirmMemberStatus(false)">
-          <i class="fa fa-clock-o"></i> 还没…
+    <!-- 顺序检测提醒 -->
+    <div class="status-banner ok" id="orderStatusBanner"></div>
+
+    <!-- 汇总指标 -->
+    <section class="summary-grid" id="summaryGrid"></section>
+
+    <!-- 传火计算明细 -->
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">
+          <i class="fa fa-calculator" style="color: var(--frost);"></i>
+          每人转账与平摊明细
+        </h2>
+        <span style="font-size: 12px; color: var(--text-muted);">拖拽左侧图标或点上下箭头调序；点击版本标签直接切换</span>
+      </div>
+
+      <div class="member-list" id="memberList"></div>
+    </section>
+
+    <!-- 简化版群分享纯文本 -->
+    <section class="card">
+      <div class="section-head">
+        <h2 class="section-title">
+          <i class="fa fa-file-text-o" style="color: var(--frost);"></i>
+          群分享纯文字版本（已简化，含价格说明）
+        </h2>
+        <button type="button" class="btn-primary" onclick="copyShareText()">
+          <i class="fa fa-copy"></i> 复制文字发群里
         </button>
       </div>
-      <button type="button" class="modal-close-link" onclick="closeConfirmModal()">先看看，不改状态</button>
-    </div>
+      <textarea class="share-preview" id="shareTextPreview" readonly></textarea>
+    </section>
   </div>
 
   <!-- 批量导入弹窗 -->
   <div class="modal-backdrop" id="batchModal" onclick="if(event.target === this) closeBatchModal()">
-    <div class="modal-card wide">
-      <h3 class="modal-title"><i class="fa fa-list-ul"></i> 批量导入接龙名单</h3>
-      <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 10px;">
-        每行一人，格式支持 <code>1.杰克（豪华版）</code> 或 <code>薇薇 普通</code>。导入将替换当前名单。
-      </p>
-      <textarea id="batchTextarea" placeholder="1.杰克（豪华版）&#10;2.提比（豪华版）&#10;3.薇薇（普通版）"></textarea>
+    <div class="modal-card">
+      <h3><i class="fa fa-list-ul"></i> 批量导入接龙名单</h3>
+      <p>每行一人，支持 <code>1.小星（豪华版）</code>、<code>队友B 普通</code> 或仅写昵称（默认普通版）。导入将替换当前列表。</p>
+      <textarea id="batchTextarea" placeholder="1.车头（豪华版）&#10;2.队友A（豪华版）&#10;3.队友B（普通版）"></textarea>
       <div class="modal-actions">
-        <button type="button" class="tool-btn" onclick="closeBatchModal()">取消</button>
-        <button type="button" class="tool-btn primary" onclick="applyBatchImport()">确认导入</button>
+        <button type="button" onclick="closeBatchModal()">取消</button>
+        <button type="button" class="btn-primary" onclick="applyBatchImport()">确认导入</button>
       </div>
     </div>
   </div>
@@ -1200,146 +873,65 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'star_valley_pass_relay_v2';
+    const STORAGE_KEY = 'star_valley_pass_public_calc_v3';
 
-    const DEFAULT_STATE = {
-      config: {
-        normalPrice: 40,
-        deluxePrice: 70,
-        leadCost: 28,
-        leadOwner: '可可亚'
-      },
-      members: [
-        { name: '杰克', tier: 'deluxe', done: false },
-        { name: '提比', tier: 'deluxe', done: false },
-        { name: '皮皮桐', tier: 'deluxe', done: false },
-        { name: '薇薇', tier: 'normal', done: false },
-        { name: '可可亚', tier: 'deluxe', done: false },
-        { name: '小橘', tier: 'deluxe', done: false },
-        { name: '小寒', tier: 'deluxe', done: false },
-        { name: '二言', tier: 'normal', done: false },
-        { name: '537', tier: 'normal', done: false },
-        { name: '三水', tier: 'normal', done: false }
-      ]
+    const DEFAULT_PRICES = {
+      normalSingle: 68,
+      normalDual: 108,
+      normalRelay: 40,
+      deluxeSingle: 98,
+      deluxeDual: 168,
+      deluxeRelay: 70,
+      upgradeAndSendDeluxe: 120
     };
 
-    let state = loadInitialState();
-    let activeConfirmIndex = -1;
+    const SAMPLE_MEMBERS = [
+      { name: '车头小星', tier: 'deluxe' },
+      { name: '队友A', tier: 'deluxe' },
+      { name: '队友B', tier: 'normal' },
+      { name: '队友C', tier: 'normal' }
+    ];
+
+    let state = loadState();
     let dragSourceIndex = null;
 
-    function cloneDefaultState() {
-      return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    }
-
-    function normalizeMember(raw) {
+    function cloneSample() {
       return {
-        name: String(raw && raw.name ? raw.name : '').trim().slice(0, 24),
-        tier: raw && raw.tier === 'deluxe' ? 'deluxe' : 'normal',
-        done: Boolean(raw && (raw.done === true || raw.status === 'done'))
+        prices: { ...DEFAULT_PRICES },
+        sponsorIndex: 0,
+        members: SAMPLE_MEMBERS.map(m => ({ ...m }))
       };
     }
 
-    function encodeStateToParam(obj) {
-      const json = JSON.stringify({
-        c: [
-          obj.config.normalPrice,
-          obj.config.deluxePrice,
-          obj.config.leadCost,
-          obj.config.leadOwner || '可可亚'
-        ],
-        m: obj.members.map(item => [
-          item.name,
-          item.tier === 'deluxe' ? 1 : 0,
-          item.done ? 2 : 0
-        ])
-      });
-      const bytes = new TextEncoder().encode(json);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) {
-        bin += String.fromCharCode(bytes[i]);
-      }
-      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-
-    function decodeStateFromParam(encoded) {
+    function loadState() {
       try {
-        let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-        while (base64.length % 4) base64 += '=';
-        const bin = atob(base64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) {
-          bytes[i] = bin.charCodeAt(i);
-        }
-        const parsed = JSON.parse(new TextDecoder().decode(bytes));
-        if (!parsed || !Array.isArray(parsed.m)) return null;
-
-        const c = Array.isArray(parsed.c) ? parsed.c : [40, 70, 28, '可可亚'];
-        return {
-          config: {
-            normalPrice: Number(c[0]) >= 0 ? Number(c[0]) : 40,
-            deluxePrice: Number(c[1]) >= 0 ? Number(c[1]) : 70,
-            leadCost: Number(c[2]) >= 0 ? Number(c[2]) : 28,
-            leadOwner: String(c[3] || '可可亚').trim().slice(0, 24) || '可可亚'
-          },
-          members: parsed.m
-            .filter(row => Array.isArray(row) && String(row[0] || '').trim())
-            .map(row => ({
-              name: String(row[0]).trim().slice(0, 24),
-              tier: row[1] === 1 ? 'deluxe' : 'normal',
-              done: row[2] === 2
-            }))
-        };
-      } catch (e) {
-        return null;
-      }
-    }
-
-    function loadInitialState() {
-      const params = new URLSearchParams(window.location.search);
-      const urlData = params.get('s');
-      if (urlData) {
-        const decoded = decodeStateFromParam(urlData);
-        if (decoded && decoded.members.length > 0) {
-          saveStateObj(decoded);
-          return decoded;
-        }
-      }
-
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('star_valley_pass_relay_v1');
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed && Array.isArray(parsed.members) && parsed.config) {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.members) && parsed.prices) {
             return {
-              config: {
-                normalPrice: Number(parsed.config.normalPrice) >= 0 ? Number(parsed.config.normalPrice) : 40,
-                deluxePrice: Number(parsed.config.deluxePrice) >= 0 ? Number(parsed.config.deluxePrice) : 70,
-                leadCost: Number(parsed.config.leadCost) >= 0 ? Number(parsed.config.leadCost) : 28,
-                leadOwner: String(parsed.config.leadOwner || '可可亚').trim().slice(0, 24) || '可可亚'
-              },
-              members: parsed.members.map(normalizeMember).filter(m => m.name)
+              prices: { ...DEFAULT_PRICES, ...parsed.prices },
+              sponsorIndex: Number.isInteger(parsed.sponsorIndex) ? parsed.sponsorIndex : 0,
+              members: parsed.members
+                .filter(m => m && String(m.name || '').trim())
+                .map(m => ({
+                  name: String(m.name).trim().slice(0, 24),
+                  tier: m.tier === 'deluxe' ? 'deluxe' : 'normal'
+                }))
             };
           }
         }
       } catch (e) {
-        // ignore storage errors
+        // ignore broken storage
       }
-      return cloneDefaultState();
-    }
-
-    function saveStateObj(obj) {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-      } catch (e) {
-        // ignore quota errors
-      }
+      return cloneSample();
     }
 
     function saveState() {
-      saveStateObj(state);
-      if (window.history && window.history.replaceState) {
-        const encoded = encodeStateToParam(state);
-        window.history.replaceState(null, '', `?s=${encoded}`);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // ignore quota errors
       }
     }
 
@@ -1347,12 +939,25 @@
       return tier === 'deluxe' ? '豪华版' : '普通版';
     }
 
-    function tierPrice(tier) {
-      return tier === 'deluxe' ? state.config.deluxePrice : state.config.normalPrice;
+    function relayPrice(tier) {
+      return tier === 'deluxe' ? state.prices.deluxeRelay : state.prices.normalRelay;
+    }
+
+    function dualPrice(tier) {
+      return tier === 'deluxe' ? state.prices.deluxeDual : state.prices.normalDual;
+    }
+
+    function singlePrice(tier) {
+      return tier === 'deluxe' ? state.prices.deluxeSingle : state.prices.normalSingle;
     }
 
     function formatMoney(num) {
       return Number(num).toFixed(2);
+    }
+
+    function formatTrimMoney(num) {
+      const fixed = Number(num).toFixed(2);
+      return fixed.endsWith('.00') ? fixed.slice(0, -3) : fixed;
     }
 
     function escapeHtml(str) {
@@ -1364,326 +969,386 @@
         .replace(/'/g, '&#39;');
     }
 
-    function getCurrentActiveIndex() {
-      return state.members.findIndex(m => !m.done);
-    }
-
-    function buildMemberSummaryLines(index) {
+    function calculateRelay() {
       const members = state.members;
-      const total = members.length;
-      const m = members[index];
-      const prev = index > 0 ? members[index - 1] : null;
-      const next = index < total - 1 ? members[index + 1] : null;
+      const n = members.length;
+      const p = state.prices;
 
-      const leadOwner = state.config.leadOwner || '可可亚';
-      const stepPay = prev
-        ? `给 #${index} ${prev.name} 转 ${tierPrice(m.tier)} 元`
-        : `第 1 棒首发，无需给上家转钱（${state.config.leadCost}元车头差价已由${leadOwner}垫付）`;
-
-      const stepBuy = next
-        ? `买【${tierLabel(next.tier)}】双人季卡，把副卡送给 #${index + 2} ${next.name}`
-        : '你是最后一棒，收卡后传火就完成啦';
-
-      return { stepPay, stepBuy, prev, next };
-    }
-
-    function initSnowfall() {
-      const layer = document.getElementById('snowLayer');
-      if (!layer || layer.childElementCount > 0) return;
-      const flakes = 16;
-      const dots = [];
-      for (let i = 0; i < flakes; i++) {
-        const left = ((i * 37) % 100);
-        const size = 4 + (i % 4);
-        const duration = 9 + (i % 6) * 1.8;
-        const delay = -(i * 1.3);
-        dots.push(
-          `<span class="snowflake" style="left:${left}%;width:${size}px;height:${size}px;animation-duration:${duration}s;animation-delay:${delay}s;"></span>`
-        );
+      if (n === 0) {
+        return {
+          rows: [],
+          totalSpent: 0,
+          totalExtra: 0,
+          perPersonExtra: 0,
+          upgradeCount: 0,
+          finalDeluxeCount: 0,
+          finalNormalCount: 0,
+          firstMismatchedLead: false,
+          sponsorIdx: 0
+        };
       }
-      layer.innerHTML = dots.join('');
+
+      const sponsorIdx = state.sponsorIndex >= 0 && state.sponsorIndex < n ? state.sponsorIndex : 0;
+      let upgradeCount = 0;
+      let firstMismatchedLead = false;
+
+      const rows = members.map((m, i) => {
+        const prev = i > 0 ? members[i - 1] : null;
+        const next = i < n - 1 ? members[i + 1] : null;
+
+        let payPrev = 0;
+        let gameCost = 0;
+        let recvNext = 0;
+        let finalTier = m.tier;
+        let isUpgradeTrap = false;
+
+        if (n === 1) {
+          gameCost = singlePrice(m.tier);
+        } else if (i === 0) {
+          // First stick buys a dual card matching #2's tier
+          gameCost = dualPrice(next.tier);
+          recvNext = relayPrice(next.tier);
+          if (m.tier === 'normal' && next.tier === 'deluxe') {
+            finalTier = 'deluxe';
+            isUpgradeTrap = true;
+            upgradeCount += 1;
+          } else if (m.tier === 'deluxe' && next.tier === 'normal') {
+            // Buying normal dual does not grant deluxe to #1
+            finalTier = 'normal';
+            firstMismatchedLead = true;
+          }
+        } else {
+          payPrev = relayPrice(m.tier);
+          if (next) {
+            recvNext = relayPrice(next.tier);
+            if (m.tier === 'normal' && next.tier === 'deluxe') {
+              gameCost = p.upgradeAndSendDeluxe;
+              finalTier = 'deluxe';
+              isUpgradeTrap = true;
+              upgradeCount += 1;
+            } else {
+              gameCost = relayPrice(next.tier);
+            }
+          }
+        }
+
+        const preSponsorNet = payPrev + gameCost - recvNext;
+        return {
+          index: i,
+          name: m.name,
+          wantTier: m.tier,
+          finalTier,
+          prevName: prev ? prev.name : null,
+          nextName: next ? next.name : null,
+          nextTier: next ? next.tier : null,
+          payPrev,
+          gameCost,
+          recvNext,
+          preSponsorNet,
+          sponsorTransfer: 0,
+          netPaid: preSponsorNet,
+          extraPaid: 0,
+          settleDelta: 0,
+          finalCost: 0,
+          isUpgradeTrap,
+          isSponsor: i === sponsorIdx
+        };
+      });
+
+      // Apply lead差价垫付 if sponsorIdx !== 0 and n > 1
+      if (n > 1 && sponsorIdx !== 0) {
+        const leadExtra = Math.max(0, rows[0].preSponsorNet - relayPrice(rows[0].finalTier));
+        rows[0].sponsorTransfer = -leadExtra;
+        rows[0].netPaid = rows[0].preSponsorNet - leadExtra;
+        rows[sponsorIdx].sponsorTransfer = leadExtra;
+        rows[sponsorIdx].netPaid = rows[sponsorIdx].preSponsorNet + leadExtra;
+      }
+
+      let totalSpent = 0;
+      let totalExtra = 0;
+      let finalDeluxeCount = 0;
+      let finalNormalCount = 0;
+
+      rows.forEach(r => {
+        totalSpent += r.gameCost;
+        const base = relayPrice(r.finalTier);
+        r.extraPaid = r.netPaid - base;
+        totalExtra += r.extraPaid;
+        if (r.finalTier === 'deluxe') finalDeluxeCount += 1;
+        else finalNormalCount += 1;
+      });
+
+      const perPersonExtra = totalExtra / n;
+      rows.forEach(r => {
+        r.settleDelta = perPersonExtra - r.extraPaid;
+        r.finalCost = r.netPaid + r.settleDelta;
+      });
+
+      return {
+        rows,
+        totalSpent,
+        totalExtra,
+        perPersonExtra,
+        upgradeCount,
+        finalDeluxeCount,
+        finalNormalCount,
+        firstMismatchedLead,
+        sponsorIdx
+      };
     }
 
     function render() {
-      const members = state.members;
-      const total = members.length;
-      const doneCount = members.filter(m => m.done).length;
-      const activeIdx = getCurrentActiveIndex();
-      const leadName = state.config.leadOwner || '可可亚';
-      const perPerson = total > 0 ? state.config.leadCost / total : 0;
+      const p = state.prices;
+      const n = state.members.length;
+      const calc = calculateRelay();
 
-      // Hero rule summary
-      document.getElementById('heroRuleLine').textContent =
-        `只需转钱给上一位（普通 ${state.config.normalPrice} 元 / 豪华 ${state.config.deluxePrice} 元），买卡看下一位要什么版本，结束按人数平摊车头（${leadName}）的 ${state.config.leadCost} 元`;
+      // Sync price inputs
+      document.getElementById('cfgNormalSingle').value = p.normalSingle;
+      document.getElementById('cfgNormalDual').value = p.normalDual;
+      document.getElementById('cfgNormalRelay').value = p.normalRelay;
+      document.getElementById('cfgDeluxeSingle').value = p.deluxeSingle;
+      document.getElementById('cfgDeluxeDual').value = p.deluxeDual;
+      document.getElementById('cfgDeluxeRelay').value = p.deluxeRelay;
+      document.getElementById('cfgUpgradeCost').value = p.upgradeAndSendDeluxe;
 
-      // Progress bar
-      document.getElementById('progressCountText').textContent = `${doneCount} / ${total} 棒已点亮`;
-      const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
-      document.getElementById('progressBarFill').style.width = `${pct}%`;
+      const addSelect = document.getElementById('newMemberTier');
+      addSelect.options[0].textContent = `豪华版 (传火${p.deluxeRelay}元)`;
+      addSelect.options[1].textContent = `普通版 (传火${p.normalRelay}元)`;
 
-      // Progress nodes
-      const nodesEl = document.getElementById('relayNodes');
-      if (total === 0) {
-        nodesEl.innerHTML = '<div style="color:var(--text-muted);font-size:13px;">请先在「管理名单」添加成员</div>';
+      // Price pills
+      const normalLeadDiff = p.normalSingle - p.normalRelay;
+      const deluxeLeadDiff = p.deluxeSingle - p.deluxeRelay;
+      document.getElementById('pricePills').innerHTML = `
+        <span class="price-pill normal">普通版：单人 ${p.normalSingle} / 双人 ${p.normalDual}（传火 ${p.normalRelay} 元 · 车头差 ${normalLeadDiff} 元）</span>
+        <span class="price-pill deluxe">豪华版：单人 ${p.deluxeSingle} / 双人 ${p.deluxeDual}（传火 ${p.deluxeRelay} 元 · 车头差 ${deluxeLeadDiff} 元）</span>
+        <span class="price-pill warn">普通升舱送豪华：${p.upgradeAndSendDeluxe} 元（多垫 ${p.upgradeAndSendDeluxe - p.deluxeRelay - (p.deluxeRelay - p.normalRelay)} 元）</span>
+      `;
+
+      // Sponsor selector
+      const sponsorSelect = document.getElementById('sponsorSelect');
+      if (n === 0) {
+        sponsorSelect.innerHTML = '<option value="0">请先添加成员</option>';
+        sponsorSelect.disabled = true;
       } else {
-        nodesEl.innerHTML = members.map((m, i) => {
-          const isDone = m.done;
-          const isActive = i === activeIdx;
-          const cls = isDone ? 'is-done' : (isActive ? 'is-active' : '');
-          const icon = isDone
-            ? '<i class="fa fa-check"></i>'
-            : (isActive ? '<i class="fa fa-fire"></i>' : `${i + 1}`);
-          const sub = isDone ? '已搞定' : (isActive ? '轮到TA' : '等待中');
+        sponsorSelect.disabled = false;
+        sponsorSelect.innerHTML = state.members.map((m, i) => `
+          <option value="${i}" ${i === calc.sponsorIdx ? 'selected' : ''}>
+            #${i + 1} ${escapeHtml(m.name)}${i === 0 ? '（第1棒自己垫）' : '（替第1棒垫车头）'}
+          </option>
+        `).join('');
+      }
+
+      // Order Status Banner
+      const bannerEl = document.getElementById('orderStatusBanner');
+      if (n <= 1) {
+        bannerEl.className = 'status-banner ok';
+        bannerEl.innerHTML = '<div class="status-banner-msg"><i class="fa fa-info-circle"></i> 添加至少 2 位成员即可开始计算传火与平摊金额。</div>';
+      } else if (calc.firstMismatchedLead) {
+        bannerEl.className = 'status-banner warn';
+        bannerEl.innerHTML = `
+          <div class="status-banner-msg">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span>注意：第 1 棒想要豪华版，但第 2 棒只要普通版，买普通双人卡会导致第 1 棒拿不到豪华版！请把豪华版排到前面。</span>
+          </div>
+          <button type="button" class="btn-amber" onclick="sortDeluxeFirst()"><i class="fa fa-magic"></i> 一键豪华排前</button>
+        `;
+      } else if (calc.upgradeCount > 0) {
+        bannerEl.className = 'status-banner warn';
+        bannerEl.innerHTML = `
+          <div class="status-banner-msg">
+            <i class="fa fa-exclamation-triangle"></i>
+            <span>检测到 ${calc.upgradeCount} 处「普通传豪华」需升舱实付 ${p.upgradeAndSendDeluxe} 元！没开始买建议把豪华排前（或从豪华成员单独分出普通支线）；若已传完，下方已按多退少补算入平摊。</span>
+          </div>
+          <button type="button" class="btn-amber" onclick="sortDeluxeFirst()"><i class="fa fa-magic"></i> 一键豪华排前</button>
+        `;
+      } else {
+        bannerEl.className = 'status-banner ok';
+        bannerEl.innerHTML = `
+          <div class="status-banner-msg">
+            <i class="fa fa-check-circle"></i>
+            <span>最优零损耗队形！无任何普通升舱多花钱，全队只需平摊车头差价 ${formatTrimMoney(calc.totalExtra)} 元（每人 ${formatMoney(calc.perPersonExtra)} 元）。</span>
+          </div>
+        `;
+      }
+
+      // Summary Grid
+      const finalDeluxeCost = n > 0 ? p.deluxeRelay + calc.perPersonExtra : 0;
+      const finalNormalCost = n > 0 ? p.normalRelay + calc.perPersonExtra : 0;
+      document.getElementById('summaryGrid').innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">参与总人数</div>
+          <div class="stat-value">${n} 人</div>
+          <div class="stat-sub">豪华 ${calc.finalDeluxeCount} 人 / 普通 ${calc.finalNormalCount} 人</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">总待平摊多垫</div>
+          <div class="stat-value">${formatTrimMoney(calc.totalExtra)} 元</div>
+          <div class="stat-sub">游戏内全队实付 ${formatTrimMoney(calc.totalSpent)} 元</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">每人平摊金额</div>
+          <div class="stat-value" style="color: var(--frost-deep);">${formatMoney(calc.perPersonExtra)} 元</div>
+          <div class="stat-sub">${n > 0 ? `${formatTrimMoney(calc.totalExtra)} ÷ ${n} 人` : '暂无成员'}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">最终人均实付</div>
+          <div class="stat-value" style="font-size: 16px; padding-top: 3px;">豪华 ${formatMoney(finalDeluxeCost)} / 普通 ${formatMoney(finalNormalCost)}</div>
+          <div class="stat-sub">比单买（98/68）更省</div>
+        </div>
+      `;
+
+      // Member List
+      const listEl = document.getElementById('memberList');
+      if (n === 0) {
+        listEl.innerHTML = '<div style="text-align:center; padding: 24px; color: var(--text-muted);">名单为空，请在上方输入昵称添加成员。</div>';
+      } else {
+        listEl.innerHTML = calc.rows.map((r, i) => {
+          const tags = [
+            i === 0 ? '<span class="tag tag-first">第1棒</span>' : '',
+            r.isSponsor ? '<span class="tag tag-lead">垫付车头</span>' : '',
+            i === n - 1 && n > 1 ? '<span class="tag tag-first">队尾</span>' : '',
+            r.isUpgradeTrap ? '<span class="tag tag-upgrade">普通升舱拿豪华</span>' : ''
+          ].join('');
+
+          let detailHtml = '';
+          if (n === 1) {
+            detailHtml = `仅 1 人：单买【${tierLabel(r.wantTier)}】实付 <strong>${r.gameCost} 元</strong>`;
+          } else if (i === 0) {
+            detailHtml = `买【<span class="hl-buy">${tierLabel(r.nextTier)}双人</span>】实扣 <strong>${r.gameCost} 元</strong> → 送给 <strong>${escapeHtml(r.nextName)}</strong>（收 ${r.recvNext} 元）`;
+          } else if (r.nextName) {
+            const gameText = r.isUpgradeTrap
+              ? `升舱买【<span class="hl-buy">${tierLabel(r.nextTier)}</span>】实扣 <strong>${r.gameCost} 元</strong>`
+              : `买【<span class="hl-buy">${tierLabel(r.nextTier)}副卡</span>】实扣 <strong>${r.gameCost} 元</strong>`;
+            detailHtml = `给 <span class="hl-pay">${escapeHtml(r.prevName)} 转 ${r.payPrev} 元</span> → ${gameText} → 送 <strong>${escapeHtml(r.nextName)}</strong>（收 ${r.recvNext} 元）`;
+          } else {
+            detailHtml = `给 <span class="hl-pay">${escapeHtml(r.prevName)} 转 ${r.payPrev} 元</span> → 队尾收卡完成`;
+          }
+
+          if (r.isSponsor && i !== 0) {
+            detailHtml += ` ｜ 另替第1棒垫 <strong>${formatTrimMoney(r.sponsorTransfer)} 元</strong>`;
+          }
+
+          const isRefund = r.settleDelta < -0.005;
+          const settleClass = isRefund ? 'refund' : 'pay';
+          const settleText = isRefund
+            ? `收回 ${formatMoney(Math.abs(r.settleDelta))} 元`
+            : `结束补 ${formatMoney(Math.max(0, r.settleDelta))} 元`;
+
           return `
-            <button type="button" class="relay-node ${cls}" onclick="openConfirmModal(${i})" title="点击确认 ${escapeHtml(m.name)} 的操作状态">
-              <span class="node-circle">${icon}</span>
-              <span class="node-name">${i + 1}. ${escapeHtml(m.name)}</span>
-              <span class="node-sub">${sub}</span>
-            </button>
+            <div class="member-row ${r.isUpgradeTrap ? 'is-upgrade' : ''}"
+                 draggable="true"
+                 ondragstart="handleDragStart(event, ${i})"
+                 ondragover="handleDragOver(event, ${i})"
+                 ondragleave="handleDragLeave(event)"
+                 ondrop="handleDrop(event, ${i})"
+                 ondragend="handleDragEnd()">
+              <div class="row-left">
+                <span class="drag-handle" title="拖拽调序"><i class="fa fa-bars"></i></span>
+                <span class="order-num">${i + 1}</span>
+                <div class="row-info">
+                  <div class="row-header">
+                    <input class="name-edit" type="text" value="${escapeHtml(r.name)}" maxlength="24"
+                           onchange="renameMember(${i}, this.value)">
+                    <button type="button" class="tier-btn ${r.wantTier}" onclick="toggleTier(${i})" title="点击切换版本">
+                      要${tierLabel(r.wantTier)}
+                    </button>
+                    ${tags}
+                  </div>
+                  <div class="row-detail">${detailHtml}</div>
+                </div>
+              </div>
+              <div class="row-right">
+                <div class="settle-pill ${settleClass}">
+                  ${settleText}
+                  <span class="settle-sub">最终实付 ${formatMoney(r.finalCost)} 元</span>
+                </div>
+                <div class="mini-ops">
+                  <button type="button" class="mini-btn" onclick="moveMember(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移">
+                    <i class="fa fa-arrow-up"></i>
+                  </button>
+                  <button type="button" class="mini-btn" onclick="moveMember(${i}, 1)" ${i === n - 1 ? 'disabled' : ''} title="下移">
+                    <i class="fa fa-arrow-down"></i>
+                  </button>
+                  <button type="button" class="mini-btn btn-danger" onclick="removeMember(${i})" title="删除">
+                    <i class="fa fa-trash-o"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
           `;
         }).join('');
       }
 
-      // Spotlight Card
-      const spotlightEl = document.getElementById('spotlightCard');
-      if (total === 0) {
-        spotlightEl.className = 'spotlight-card';
-        spotlightEl.innerHTML = '<div class="spotlight-body">暂无成员，请点击下方「管理名单」添加。</div>';
-      } else if (activeIdx === -1) {
-        spotlightEl.className = 'spotlight-card is-complete';
-        spotlightEl.innerHTML = `
-          <img class="spotlight-avatar" src="./assets/sheep-lantern.jpg" alt="提灯小羊">
-          <div class="spotlight-body">
-            <span class="spotlight-tag"><i class="fa fa-check-circle"></i> 全员搞定</span>
-            <h2 class="spotlight-who">沐雪季传火圆满完成！</h2>
-            <div class="spotlight-steps">
-              <div class="step-box">
-                <div class="step-box-label">最后结算</div>
-                共 ${total} 人平摊车头（${escapeHtml(leadName)}）的 ${state.config.leadCost} 元，每人转给 ${escapeHtml(leadName)} <strong>${formatMoney(perPerson)} 元</strong> 即可。
-              </div>
-            </div>
-          </div>
-        `;
-      } else {
-        const cur = members[activeIdx];
-        const info = buildMemberSummaryLines(activeIdx);
-        const payHtml = info.prev
-          ? `给 <strong>#${activeIdx} ${escapeHtml(info.prev.name)}</strong> 转 <strong>${tierPrice(cur.tier)} 元</strong>`
-          : `第 1 棒首发，不用转上家（${state.config.leadCost}元已由${escapeHtml(leadName)}垫付）`;
-        const buyHtml = info.next
-          ? `买【<strong>${tierLabel(info.next.tier)}</strong>】送给 <strong>#${activeIdx + 2} ${escapeHtml(info.next.name)}</strong>`
-          : '你是最后一棒，收卡后传火就结束啦';
+      // Simplified Group Share Text
+      document.getElementById('shareTextPreview').value = buildShareText(calc);
+    }
 
-        spotlightEl.className = 'spotlight-card';
-        spotlightEl.innerHTML = `
-          <img class="spotlight-avatar" src="./assets/sheep-lantern.jpg" alt="提灯小羊">
-          <div class="spotlight-body">
-            <span class="spotlight-tag"><i class="fa fa-fire"></i> 现在轮到第 ${activeIdx + 1} 棒</span>
-            <h2 class="spotlight-who">
-              <span>${escapeHtml(cur.name)}</span>
-              <span class="tier-badge ${cur.tier === 'deluxe' ? 'tier-deluxe' : 'tier-normal'}">
-                本人要：${tierLabel(cur.tier)} (${tierPrice(cur.tier)}元)
-              </span>
-            </h2>
-            <div class="spotlight-steps">
-              <div class="step-box">
-                <div class="step-box-label">① 转钱给上一位</div>
-                ${payHtml}
-              </div>
-              <div class="step-box">
-                <div class="step-box-label">② 买卡送给下一位</div>
-                ${buyHtml}
-              </div>
-            </div>
-          </div>
-          <div class="spotlight-action">
-            <button type="button" class="btn-confirm-big" onclick="openConfirmModal(${activeIdx})">
-              <i class="fa fa-check-circle"></i> 操作好了点我
-            </button>
-          </div>
-        `;
-      }
+    function buildShareText(calc) {
+      const p = state.prices;
+      const rows = calc.rows;
+      const n = rows.length;
+      if (n === 0) return '暂无成员，请先添加成员。';
 
-      // Member List
-      const listEl = document.getElementById('memberList');
-      listEl.innerHTML = members.map((m, i) => {
-        const isDone = m.done;
-        const isActive = i === activeIdx;
-        const prev = i > 0 ? members[i - 1] : null;
-        const next = i < total - 1 ? members[i + 1] : null;
+      const finalDeluxe = formatTrimMoney(p.deluxeRelay + calc.perPersonExtra);
+      const finalNormal = formatTrimMoney(p.normalRelay + calc.perPersonExtra);
+      const sponsorName = rows[calc.sponsorIdx].name;
 
-        const isLeadOwner = m.name === leadName;
-        const tags = [
-          i === 0 ? '<span class="role-badge role-tail">首发</span>' : '',
-          isLeadOwner ? '<span class="role-badge role-lead">车头·收平摊</span>' : '',
-          i === total - 1 && total > 1 ? '<span class="role-badge role-tail">队尾</span>' : '',
-          isActive ? '<span class="role-badge role-now">轮到TA</span>' : ''
-        ].join('');
+      const lines = [
+        `【星布谷地·沐雪季 季卡传火（共 ${n} 人）】`,
+        `官方参考：普通单人${p.normalSingle}/双人${p.normalDual}(传火${p.normalRelay}) ｜ 豪华单人${p.deluxeSingle}/双人${p.deluxeDual}(传火${p.deluxeRelay})`,
+        `口诀：豪华可分枝(40/70)，普通只能传普通（普通升舱送豪华扣${p.upgradeAndSendDeluxe}）`,
+        ''
+      ];
 
-        let instructionHtml = '';
-        if (prev && next) {
-          instructionHtml = `给 <span class="pay-highlight">${escapeHtml(prev.name)} 转 ${tierPrice(m.tier)} 元</span> → 买【<strong>${tierLabel(next.tier)}</strong>】送给 <strong>${escapeHtml(next.name)}</strong>`;
-        } else if (!prev && next) {
-          instructionHtml = `第1棒首发（${state.config.leadCost}元由${escapeHtml(leadName)}垫付） → 买【<strong>${tierLabel(next.tier)}</strong>】送给 <strong>${escapeHtml(next.name)}</strong>`;
-        } else if (prev && !next) {
-          instructionHtml = `给 <span class="pay-highlight">${escapeHtml(prev.name)} 转 ${tierPrice(m.tier)} 元</span> → 队尾收卡，暂无需再买新卡`;
+      rows.forEach((r, i) => {
+        if (n === 1) {
+          lines.push(`1. ${r.name}（${tierLabel(r.wantTier)}）：单买 ${r.gameCost} 元`);
+        } else if (i === 0) {
+          lines.push(`1. ${r.name}（${tierLabel(r.wantTier)}）：买${tierLabel(r.nextTier)}双人送 ${r.nextName}（收${r.recvNext}）`);
+        } else if (r.nextName) {
+          const buyNote = r.isUpgradeTrap ? `升舱买${tierLabel(r.nextTier)}(${r.gameCost})送 ${r.nextName}` : `买${tierLabel(r.nextTier)}送 ${r.nextName}`;
+          lines.push(`${i + 1}. ${r.name}（${tierLabel(r.wantTier)}）：给 ${r.prevName} 转${r.payPrev} -> ${buyNote}`);
         } else {
-          instructionHtml = '等待后续成员接龙';
+          lines.push(`${i + 1}. ${r.name}（${tierLabel(r.wantTier)}）：给 ${r.prevName} 转${r.payPrev}（队尾收尾）`);
         }
+      });
 
-        const statusBtnClass = isDone ? 'is-done' : (isActive ? 'is-active' : '');
-        const statusBtnLabel = isDone
-          ? '<i class="fa fa-check"></i> 搞定'
-          : (isActive ? '<i class="fa fa-fire"></i> 待确认' : '<i class="fa fa-clock-o"></i> 等接力');
-
-        return `
-          <div class="member-item ${isDone ? 'is-done' : (isActive ? 'is-active' : '')}">
-            <div class="member-left">
-              <span class="order-pill">${isDone ? '<i class="fa fa-check"></i>' : (i + 1)}</span>
-              <div class="member-main">
-                <div class="member-title-row">
-                  <span class="member-name">${escapeHtml(m.name)}</span>
-                  <span class="tier-badge ${m.tier === 'deluxe' ? 'tier-deluxe' : 'tier-normal'}">要${tierLabel(m.tier)}</span>
-                  ${tags}
-                </div>
-                <div class="member-instruction">${instructionHtml}</div>
-              </div>
-            </div>
-            <button type="button" class="status-btn ${statusBtnClass}" onclick="openConfirmModal(${i})">
-              ${statusBtnLabel}
-            </button>
-          </div>
-        `;
-      }).join('');
-
-      // Settlement summary
-      const settlementEl = document.getElementById('settlementBar');
-      settlementEl.innerHTML = total > 0
-        ? `<span><i class="fa fa-calculator"></i> <strong>传火结束平摊：</strong>共 ${total} 人平摊车头（${escapeHtml(leadName)}）垫付的 ${state.config.leadCost} 元</span>
-           <span>每人结束后转给 ${escapeHtml(leadName)} <strong>${formatMoney(perPerson)} 元</strong></span>`
-        : '<span>暂无成员</span>';
-
-      // Admin drawer controls
-      renderAdmin();
-    }
-
-    function renderAdmin() {
-      document.getElementById('cfgLeadOwner').value = state.config.leadOwner || '可可亚';
-      document.getElementById('cfgNormalPrice').value = state.config.normalPrice;
-      document.getElementById('cfgDeluxePrice').value = state.config.deluxePrice;
-      document.getElementById('cfgLeadCost').value = state.config.leadCost;
-
-      const tierSelect = document.getElementById('newMemberTier');
-      tierSelect.options[0].textContent = `豪华版 (${state.config.deluxePrice}元)`;
-      tierSelect.options[1].textContent = `普通版 (${state.config.normalPrice}元)`;
-
-      const adminList = document.getElementById('adminList');
-      const total = state.members.length;
-      adminList.innerHTML = state.members.map((m, i) => `
-        <div class="admin-row"
-             draggable="true"
-             ondragstart="handleDragStart(event, ${i})"
-             ondragover="handleDragOver(event, ${i})"
-             ondragleave="handleDragLeave(event)"
-             ondrop="handleDrop(event, ${i})"
-             ondragend="handleDragEnd()">
-          <div class="admin-row-left">
-            <span class="drag-handle" title="拖拽调整顺序"><i class="fa fa-bars"></i></span>
-            <strong style="font-size:13px;min-width:22px;">${i + 1}.</strong>
-            <input class="admin-name-input" type="text" value="${escapeHtml(m.name)}" maxlength="24"
-                   onchange="renameMember(${i}, this.value)">
-            <button type="button" class="mini-btn" onclick="toggleTier(${i})" title="切换版本">
-              ${tierLabel(m.tier)}
-            </button>
-          </div>
-          <div class="admin-row-ops">
-            <button type="button" class="mini-btn" onclick="moveMember(${i}, -1)" ${i === 0 ? 'disabled' : ''}>上移</button>
-            <button type="button" class="mini-btn" onclick="moveMember(${i}, 1)" ${i === total - 1 ? 'disabled' : ''}>下移</button>
-            <button type="button" class="mini-btn danger" onclick="removeMember(${i})">删除</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    // Confirm Modal
-    function openConfirmModal(index) {
-      const m = state.members[index];
-      if (!m) return;
-      activeConfirmIndex = index;
-
-      const info = buildMemberSummaryLines(index);
-      document.getElementById('confirmModalTitle').textContent = `${m.name}，操作好了吗？`;
-      document.getElementById('confirmModalDesc').innerHTML =
-        `<strong>第 ${index + 1} 棒（要${tierLabel(m.tier)}）</strong><br>
-         1. ${escapeHtml(info.stepPay)}<br>
-         2. ${escapeHtml(info.stepBuy)}`;
-      document.getElementById('confirmModal').classList.add('open');
-    }
-
-    function closeConfirmModal() {
-      activeConfirmIndex = -1;
-      document.getElementById('confirmModal').classList.remove('open');
-    }
-
-    function confirmMemberStatus(isDone) {
-      if (activeConfirmIndex < 0 || !state.members[activeConfirmIndex]) {
-        closeConfirmModal();
-        return;
-      }
-      const member = state.members[activeConfirmIndex];
-      member.done = Boolean(isDone);
-      saveState();
-
-      const nextIdx = getCurrentActiveIndex();
-      const syncBanner = document.getElementById('syncBanner');
-      const syncMsg = document.getElementById('syncBannerMsg');
-      if (isDone) {
-        syncMsg.textContent = nextIdx === -1
-          ? `太棒了！${member.name} 已搞定，全员传火完成！点击右侧复制链接发群里`
-          : `已点亮 ${member.name}！下一棒轮到 #${nextIdx + 1} ${state.members[nextIdx].name}，点击右侧复制链接发群里`;
-        syncBanner.classList.add('show');
-      } else {
-        syncMsg.textContent = `已将 ${member.name} 设为待操作，可随时复制最新链接发群里`;
-        syncBanner.classList.add('show');
+      lines.push('');
+      if (n > 1) {
+        const receivers = rows.filter(r => r.settleDelta < -0.005);
+        const payers = rows.filter(r => r.settleDelta >= -0.005);
+        if (receivers.length === 1 && calc.upgradeCount === 0) {
+          lines.push(`结束平摊：车头差价 ${formatTrimMoney(calc.totalExtra)} 元，其余 ${payers.length} 人每人转 ${formatTrimMoney(calc.perPersonExtra)} 元给 ${receivers[0].name}`);
+        } else {
+          const recvDesc = receivers.map(r => `${r.name}收回${formatTrimMoney(Math.abs(r.settleDelta))}元`).join('，');
+          lines.push(`结束平摊（多垫共${formatTrimMoney(calc.totalExtra)}元，每人分摊${formatTrimMoney(calc.perPersonExtra)}元）：其余 ${payers.length} 人每人补 ${formatTrimMoney(calc.perPersonExtra)} 元；${recvDesc || `车头垫付人 ${sponsorName}`}`);
+        }
+        lines.push(`最终人均实付：豪华 ${finalDeluxe} 元 ｜ 普通 ${finalNormal} 元`);
       }
 
-      closeConfirmModal();
-      render();
-      showToast(isDone ? `${member.name} 已搞定！` : `${member.name} 暂设为还没`);
+      return lines.join('\n');
     }
 
-    // Admin actions
-    function toggleAdminDrawer() {
-      document.getElementById('adminDrawer').classList.toggle('open');
-    }
-
-    function handleAddMember(event) {
-      if (event && event.preventDefault) event.preventDefault();
+    function addMember() {
       const input = document.getElementById('newMemberName');
       const tier = document.getElementById('newMemberTier').value;
-      const name = String(input.value || '').trim();
+      const name = String(input.value || '').trim().slice(0, 24);
       if (!name) {
         showToast('请先输入成员昵称');
-        if (input && input.focus) input.focus();
+        input.focus();
         return;
       }
-
-      state.members.push({ name: name.slice(0, 24), tier, done: false });
+      state.members.push({ name, tier });
       input.value = '';
       saveState();
       render();
-
-      const syncBanner = document.getElementById('syncBanner');
-      const syncMsg = document.getElementById('syncBannerMsg');
-      syncMsg.textContent = `已添加【${name.slice(0, 24)}】（当前共 ${state.members.length} 人），点击右侧复制最新链接发群里`;
-      syncBanner.classList.add('show');
-      showToast(`已添加：${name.slice(0, 24)}（共 ${state.members.length} 人）`);
+      showToast(`已添加：${name}`);
     }
 
     function renameMember(index, val) {
-      const trimmed = String(val || '').trim();
+      const trimmed = String(val || '').trim().slice(0, 24);
       if (trimmed && state.members[index]) {
-        state.members[index].name = trimmed.slice(0, 24);
+        state.members[index].name = trimmed;
         saveState();
         render();
       }
@@ -1702,6 +1367,8 @@
       if (target < 0 || target >= state.members.length) return;
       const [moved] = state.members.splice(index, 1);
       state.members.splice(target, 0, moved);
+      if (state.sponsorIndex === index) state.sponsorIndex = target;
+      else if (state.sponsorIndex === target) state.sponsorIndex = index;
       saveState();
       render();
     }
@@ -1710,44 +1377,67 @@
       const m = state.members[index];
       if (!m) return;
       state.members.splice(index, 1);
+      if (state.sponsorIndex === index) state.sponsorIndex = 0;
+      else if (state.sponsorIndex > index) state.sponsorIndex -= 1;
       saveState();
       render();
-      showToast(`已删除：${m.name}`);
     }
 
-    function updateConfig() {
-      const ownerInput = String(document.getElementById('cfgLeadOwner').value || '').trim().slice(0, 24);
-      state.config = {
-        normalPrice: Math.max(0, Number(document.getElementById('cfgNormalPrice').value) || 0),
-        deluxePrice: Math.max(0, Number(document.getElementById('cfgDeluxePrice').value) || 0),
-        leadCost: Math.max(0, Number(document.getElementById('cfgLeadCost').value) || 0),
-        leadOwner: ownerInput || '可可亚'
+    function changeSponsor(val) {
+      state.sponsorIndex = Math.max(0, parseInt(val, 10) || 0);
+      saveState();
+      render();
+    }
+
+    function sortDeluxeFirst() {
+      if (state.members.length <= 1) return;
+      const sponsorName = state.members[state.sponsorIndex] ? state.members[state.sponsorIndex].name : null;
+      const deluxes = state.members.filter(m => m.tier === 'deluxe');
+      const normals = state.members.filter(m => m.tier !== 'deluxe');
+      state.members = [...deluxes, ...normals];
+      if (sponsorName) {
+        const idx = state.members.findIndex(m => m.name === sponsorName);
+        state.sponsorIndex = idx >= 0 ? idx : 0;
+      }
+      saveState();
+      render();
+      showToast('已按「豪华版在前、普通版在后」自动排好');
+    }
+
+    function togglePriceSettings() {
+      document.getElementById('priceSettings').classList.toggle('open');
+    }
+
+    function updatePrices() {
+      state.prices = {
+        normalSingle: Math.max(0, Number(document.getElementById('cfgNormalSingle').value) || 0),
+        normalDual: Math.max(0, Number(document.getElementById('cfgNormalDual').value) || 0),
+        normalRelay: Math.max(0, Number(document.getElementById('cfgNormalRelay').value) || 0),
+        deluxeSingle: Math.max(0, Number(document.getElementById('cfgDeluxeSingle').value) || 0),
+        deluxeDual: Math.max(0, Number(document.getElementById('cfgDeluxeDual').value) || 0),
+        deluxeRelay: Math.max(0, Number(document.getElementById('cfgDeluxeRelay').value) || 0),
+        upgradeAndSendDeluxe: Math.max(0, Number(document.getElementById('cfgUpgradeCost').value) || 0)
       };
       saveState();
       render();
     }
 
-    function clearAllProgress() {
-      state.members.forEach(m => { m.done = false; });
+    function loadSampleTeam() {
+      state = cloneSample();
       saveState();
-      document.getElementById('syncBanner').classList.remove('show');
       render();
-      showToast('已重置所有人的传火进度');
+      showToast('已载入 4 人示例车队');
     }
 
-    function resetDefault() {
-      if (!confirm('确认恢复默认 10 人名单和初始单价吗？')) return;
-      state = cloneDefaultState();
-      saveStateObj(state);
-      document.getElementById('syncBanner').classList.remove('show');
-      if (window.location.search) {
-        window.history.replaceState(null, '', window.location.pathname);
-      }
+    function clearTeam() {
+      state.members = [];
+      state.sponsorIndex = 0;
+      saveState();
       render();
-      showToast('已恢复默认 10 人名单');
+      showToast('已清空名单');
     }
 
-    // Drag and drop in admin list
+    // Drag and drop
     function handleDragStart(event, index) {
       dragSourceIndex = index;
       event.dataTransfer.effectAllowed = 'move';
@@ -1769,8 +1459,12 @@
       event.preventDefault();
       event.currentTarget.classList.remove('drag-over');
       if (dragSourceIndex === null || dragSourceIndex === targetIndex) return;
+      const sponsorMember = state.members[state.sponsorIndex] || null;
       const [moved] = state.members.splice(dragSourceIndex, 1);
       state.members.splice(targetIndex, 0, moved);
+      if (sponsorMember) {
+        state.sponsorIndex = Math.max(0, state.members.indexOf(sponsorMember));
+      }
       dragSourceIndex = null;
       saveState();
       render();
@@ -1778,73 +1472,9 @@
 
     function handleDragEnd() {
       dragSourceIndex = null;
-      document.querySelectorAll('.admin-row').forEach(el => {
+      document.querySelectorAll('.member-row').forEach(el => {
         el.classList.remove('dragging', 'drag-over');
       });
-    }
-
-    // Share
-
-    function copyText(text, successMsg) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
-      } else {
-        fallbackCopy(text, successMsg);
-      }
-    }
-
-    function fallbackCopy(text, successMsg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(successMsg);
-      } catch (e) {
-        showToast('复制失败，请手动复制地址栏链接');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function copyShareUrl() {
-      const encoded = encodeStateToParam(state);
-      const url = `${window.location.origin}${window.location.pathname}?s=${encoded}`;
-      window.history.replaceState(null, '', `?s=${encoded}`);
-      copyText(url, '已复制最新进度链接，发到群里即可');
-    }
-
-    function copyGroupText() {
-      const members = state.members;
-      const total = members.length;
-      if (total === 0) return;
-
-      const leadName = state.config.leadOwner || '可可亚';
-      const perPerson = formatMoney(state.config.leadCost / total);
-      const activeIdx = getCurrentActiveIndex();
-      const headStatus = activeIdx === -1
-        ? '全员传火已完成！'
-        : `当前进度：轮到第 ${activeIdx + 1} 棒【${members[activeIdx].name}】`;
-
-      const lines = [
-        `【星布谷地·沐雪季 季卡传火接龙（共 ${total} 人）】`,
-        headStatus,
-        `规则：转钱给上家（普通 ${state.config.normalPrice} / 豪华 ${state.config.deluxePrice}），买下家需要的版本，结束平摊车头（${leadName}）垫付的 ${state.config.leadCost} 元（每人 ${perPerson} 元）。`,
-        ''
-      ];
-
-      members.forEach((m, i) => {
-        const prev = i > 0 ? members[i - 1] : null;
-        const next = i < total - 1 ? members[i + 1] : null;
-        const statusTag = m.done ? '[已搞定]' : (i === activeIdx ? '[轮到TA]' : '[待传火]');
-        const payText = prev ? `给 ${prev.name} 转${tierPrice(m.tier)}元` : '第1棒首发';
-        const buyText = next ? `买【${tierLabel(next.tier)}】送 ${next.name}` : '队尾收尾';
-        lines.push(`${i + 1}. ${m.name}（要${tierLabel(m.tier)}）${statusTag}：${payText} -> ${buyText}`);
-      });
-
-      copyText(lines.join('\n'), '已复制群接龙文案');
     }
 
     // Batch import
@@ -1868,16 +1498,14 @@
       for (const line of lines) {
         const isDeluxe = /豪华/.test(line);
         let name = line
-          .replace(/^\d+[\.、\s\)\]]+/, '')
+          .replace(/^[=\-\s]*\d+[\.、\s\)\]]+/, '')
           .replace(/[（(][^）)]*[）)]/g, '')
           .replace(/\s*(豪华版|普通版|豪华|普通)\s*$/g, '')
           .trim();
-
         if (!name) continue;
         parsed.push({
           name: name.slice(0, 24),
-          tier: isDeluxe ? 'deluxe' : 'normal',
-          done: false
+          tier: isDeluxe ? 'deluxe' : 'normal'
         });
       }
 
@@ -1887,10 +1515,36 @@
       }
 
       state.members = parsed;
+      state.sponsorIndex = 0;
       saveState();
       closeBatchModal();
       render();
       showToast(`已导入 ${parsed.length} 位成员`);
+    }
+
+    function copyShareText() {
+      const text = document.getElementById('shareTextPreview').value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已复制群分享文案')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已复制群分享文案');
+      } catch (e) {
+        showToast('复制失败，请手动全选文本框复制');
+      }
+      document.body.removeChild(ta);
     }
 
     let toastTimer = null;
@@ -1904,7 +1558,6 @@
       }, 2400);
     }
 
-    initSnowfall();
     render();
   </script>
 </body>
