@@ -7,34 +7,31 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.3.0/css/font-awesome.min.css">
   <style>
     :root {
-      --bg-top: #d9e9f5;
-      --bg-bottom: #f6f2ea;
-      --surface: rgba(255, 255, 255, 0.96);
-      --surface-soft: #f4f8fc;
-      --surface-warm: #fffaf1;
-      --border: #dce5ef;
-      --border-warm: #ecd4b3;
-      --text: #242d37;
-      --text-muted: #627080;
-      --frost: #336895;
-      --frost-deep: #214a6d;
-      --frost-bg: #e9f2fa;
-      --amber: #d47b24;
-      --amber-deep: #9f520a;
-      --amber-bg: #fff3e1;
-      --green: #24754b;
-      --green-bg: #e9f6ee;
-      --green-border: #b6dec6;
-      --red: #b53f2f;
-      --red-bg: #fcebe8;
-      --deluxe-bg: #fff2dc;
-      --deluxe-text: #a15206;
-      --deluxe-border: #efca91;
-      --normal-bg: #e7f2fc;
-      --normal-text: #22598c;
-      --normal-border: #bdd9f4;
-      --shadow: 0 8px 28px rgba(31, 52, 74, 0.08);
-      --radius: 16px;
+      --bg: #f8f5ee;
+      --bg-ice: #e8f1f8;
+      --surface: #ffffff;
+      --surface-tint: #fcfaf5;
+      --surface-frost: #f3f7fb;
+      --ink: #222c38;
+      --ink-soft: #5c6978;
+      --ink-faint: #8b96a3;
+      --line: #e6dfd2;
+      --line-frost: #d6e2ee;
+      --gold: #c98a3b;
+      --gold-bright: #e0a756;
+      --gold-soft: #fdf5e7;
+      --gold-border: #ead2aa;
+      --frost: #3b6f9c;
+      --frost-deep: #244b6e;
+      --frost-soft: #eaf2fa;
+      --frost-border: #c5daee;
+      --mint: #277851;
+      --mint-soft: #eaf6f0;
+      --mint-border: #bce0cc;
+      --coral: #b64635;
+      --coral-soft: #fdf0ed;
+      --shadow-card: 0 10px 30px rgba(34, 44, 56, 0.06);
+      --radius: 18px;
     }
 
     * {
@@ -44,369 +41,331 @@
     body {
       margin: 0;
       min-height: 100vh;
-      padding: 18px 14px 60px;
-      background: linear-gradient(180deg, var(--bg-top) 0%, #eaf2f7 32%, var(--bg-bottom) 100%);
-      color: var(--text);
+      background:
+        radial-gradient(circle at 12% 0%, rgba(188, 218, 244, 0.45) 0%, transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(243, 214, 168, 0.32) 0%, transparent 40%),
+        var(--bg);
+      color: var(--ink);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       line-height: 1.5;
+      padding-bottom: 56px;
     }
 
-    .container {
-      max-width: 980px;
-      margin: 0 auto;
+    /* CSS Four-point Star & Diamond Ornaments */
+    .diamond {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      background: var(--gold);
+      transform: rotate(45deg);
+      flex-shrink: 0;
     }
 
-    /* Hero */
-    .hero-card {
+    .diamond.frost {
+      background: var(--frost);
+    }
+
+    /* Hero Banner */
+    .hero {
       position: relative;
-      border-radius: 20px;
-      overflow: hidden;
-      box-shadow: var(--shadow);
-      border: 1px solid rgba(255, 255, 255, 0.88);
-      margin-bottom: 16px;
-      min-height: 172px;
-      display: flex;
-      align-items: flex-end;
-      background: #2c4356;
+      max-width: 1120px;
+      margin: 16px auto 0;
+      padding: 0 16px;
     }
 
-    .hero-bg {
+    .hero-frame {
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      box-shadow: 0 14px 36px rgba(26, 40, 56, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      background: #2b4154;
+    }
+
+    .hero-img {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 45%;
+      object-position: center 42%;
     }
 
-    .hero-overlay {
+    .hero-mask {
       position: absolute;
       inset: 0;
       background: linear-gradient(
         180deg,
-        rgba(20, 32, 44, 0.14) 0%,
-        rgba(20, 32, 44, 0.56) 54%,
-        rgba(18, 28, 39, 0.88) 100%
+        rgba(20, 32, 46, 0.08) 0%,
+        rgba(20, 32, 46, 0.42) 48%,
+        rgba(19, 30, 42, 0.88) 100%
       );
     }
 
-    .hero-content {
+    .hero-inner {
       position: relative;
       z-index: 2;
-      width: 100%;
-      padding: 20px 24px 18px;
+      padding: 24px 26px 20px;
       color: #ffffff;
     }
 
-    .hero-kicker {
+    .hero-badge {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 3px 11px;
+      gap: 8px;
+      padding: 4px 12px;
       border-radius: 999px;
-      background: rgba(255, 243, 224, 0.22);
-      border: 1px solid rgba(255, 232, 198, 0.45);
-      backdrop-filter: blur(6px);
+      background: rgba(255, 250, 240, 0.18);
+      border: 1px solid rgba(244, 212, 162, 0.55);
+      backdrop-filter: blur(8px);
       font-size: 12px;
       font-weight: 600;
-      color: #ffe8c2;
-      margin-bottom: 7px;
+      color: #ffebc7;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
     }
 
     .hero-title {
       margin: 0;
-      font-size: 25px;
+      font-size: 26px;
       font-weight: 800;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      letter-spacing: 0.6px;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.32);
     }
 
-    .hero-sub {
-      margin: 5px 0 0;
-      font-size: 13.5px;
-      color: rgba(255, 255, 255, 0.92);
+    .hero-rule-bar {
+      margin-top: 12px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      background: rgba(255, 252, 246, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(10px);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      font-size: 12.5px;
+      color: rgba(255, 255, 255, 0.95);
     }
 
-    /* Card */
-    .card {
+    .hero-rule-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-rule-item strong {
+      color: #ffe3b0;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: minmax(320px, 410px) 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Panel / Frame with subtle MiHoYo inner trim */
+    .panel {
       background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--line);
       border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 18px 20px;
-      margin-bottom: 16px;
-    }
-
-    .section-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .section-title {
-      margin: 0;
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    /* Ticket Price Cards & Branch Rule Diagram */
-    .ticket-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
-
-    .ticket-card {
+      box-shadow: var(--shadow-card);
+      padding: 18px;
       position: relative;
-      border-radius: 14px;
-      padding: 13px 16px;
-      border: 1px solid transparent;
+    }
+
+    .panel-title-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      margin-bottom: 14px;
     }
 
-    .ticket-card.normal {
-      background: linear-gradient(135deg, #f3f9ff 0%, #e6f2fc 100%);
-      border-color: var(--normal-border);
-    }
-
-    .ticket-card.deluxe {
-      background: linear-gradient(135deg, #fffaf0 0%, #fff0d6 100%);
-      border-color: var(--deluxe-border);
-    }
-
-    .ticket-name {
-      font-size: 14.5px;
+    .panel-heading {
+      margin: 0;
+      font-size: 15.5px;
       font-weight: 800;
-      margin-bottom: 3px;
-    }
-
-    .ticket-card.normal .ticket-name {
-      color: var(--normal-text);
-    }
-
-    .ticket-card.deluxe .ticket-name {
-      color: var(--deluxe-text);
-    }
-
-    .ticket-prices {
-      font-size: 12.5px;
-      color: var(--text-muted);
-    }
-
-    .ticket-relay-tag {
-      text-align: right;
-      flex-shrink: 0;
-    }
-
-    .ticket-relay-num {
-      display: block;
-      font-size: 20px;
-      font-weight: 800;
-      line-height: 1.1;
-    }
-
-    .ticket-card.normal .ticket-relay-num {
-      color: var(--normal-text);
-    }
-
-    .ticket-card.deluxe .ticket-relay-num {
-      color: var(--deluxe-text);
-    }
-
-    .ticket-relay-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .branch-diagram {
+      color: var(--ink);
       display: flex;
       align-items: center;
-      gap: 14px;
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      gap: 8px;
     }
 
-    .branch-sheep {
-      width: 58px;
-      height: 58px;
-      border-radius: 12px;
-      object-fit: cover;
-      flex-shrink: 0;
-      border: 2px solid #ffffff;
-      box-shadow: 0 3px 10px rgba(40, 56, 72, 0.12);
-    }
-
-    .branch-rules {
-      flex: 1;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 14px;
-      font-size: 12.5px;
-      color: #36414d;
-    }
-
-    .rule-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-
-    .rule-chip.ok i {
-      color: var(--green);
-    }
-
-    .rule-chip.bad i {
-      color: var(--red);
-    }
-
-    /* Mode Tabs */
-    .mode-tabs {
+    /* Segmented Mode Switch */
+    .segmented {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 16px;
+      padding: 4px;
+      border-radius: 12px;
+      background: #f2ede2;
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
     }
 
-    .mode-tab {
+    .seg-btn {
       font-family: inherit;
+      border: none;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 9px;
       cursor: pointer;
-      padding: 13px 16px;
-      border-radius: 14px;
-      border: 1.5px solid var(--border);
-      background: rgba(255, 255, 255, 0.85);
-      text-align: left;
       display: flex;
-      align-items: center;
-      gap: 12px;
-      transition: all 0.16s ease;
-      box-shadow: 0 3px 12px rgba(31, 52, 74, 0.04);
-    }
-
-    .mode-tab:hover {
-      background: #ffffff;
-      border-color: #b8cadb;
-    }
-
-    .mode-tab.active {
-      background: #ffffff;
-      border-color: var(--frost);
-      box-shadow: 0 8px 22px rgba(51, 104, 149, 0.14);
-    }
-
-    .mode-tab-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
-      background: var(--surface-soft);
-      color: var(--frost);
-      flex-shrink: 0;
+      gap: 6px;
+      transition: all 0.16s ease;
     }
 
-    .mode-tab.active .mode-tab-icon {
-      background: var(--frost);
-      color: #ffffff;
+    .seg-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(34, 44, 56, 0.08);
     }
 
-    .mode-tab-title {
-      display: block;
-      font-size: 15px;
-      font-weight: 800;
-      color: var(--text);
-    }
-
-    .mode-tab-desc {
-      display: block;
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-top: 1px;
-    }
-
-    /* Quick Stepper & Controls */
-    .stepper-bar {
+    /* Compact Steppers */
+    .stepper-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
-      padding-bottom: 14px;
-      margin-bottom: 14px;
-      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
     }
 
-    .stepper-box {
+    .stepper {
+      padding: 9px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 9px 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-soft);
+      gap: 6px;
     }
 
-    .stepper-box.deluxe {
-      background: #fff9ef;
-      border-color: var(--deluxe-border);
+    .stepper.deluxe {
+      background: var(--gold-soft);
+      border-color: var(--gold-border);
     }
 
-    .stepper-box.normal {
-      background: #f4f9ff;
-      border-color: var(--normal-border);
+    .stepper.normal {
+      background: var(--frost-soft);
+      border-color: var(--frost-border);
     }
 
-    .stepper-label {
-      font-size: 13.5px;
+    .stepper-meta {
+      font-size: 12.5px;
       font-weight: 700;
     }
 
-    .stepper-controls {
+    .stepper.deluxe .stepper-meta {
+      color: var(--amber-deep, #9a530b);
+    }
+
+    .stepper.normal .stepper-meta {
+      color: var(--frost-deep);
+    }
+
+    .stepper-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-soft);
+    }
+
+    .step-ctrl {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
 
-    .step-btn {
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      justify-content: center;
-      border-radius: 8px;
-      font-weight: 800;
-    }
-
-    .step-count {
-      min-width: 24px;
+    .step-num {
+      min-width: 18px;
       text-align: center;
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 800;
     }
 
-    .sub-controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 12px;
+    /* Buttons & Inputs */
+    button.ui-btn {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--line);
+      background: #ffffff;
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.14s ease;
     }
 
-    .field-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-muted);
-      margin-bottom: 4px;
+    button.ui-btn:hover {
+      background: var(--surface-tint);
+      border-color: #cfc4b0;
+    }
+
+    button.ui-btn.gold {
+      background: linear-gradient(135deg, #d79a44 0%, #bd7d29 100%);
+      border-color: #b77722;
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(189, 125, 41, 0.24);
+    }
+
+    button.ui-btn.gold:hover {
+      filter: brightness(1.04);
+    }
+
+    button.ui-btn.frost {
+      background: var(--frost);
+      border-color: var(--frost);
+      color: #ffffff;
+    }
+
+    button.ui-btn.frost:hover {
+      background: var(--frost-deep);
+    }
+
+    button.ui-btn.step {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 7px;
+      font-weight: 800;
+    }
+
+    button.ui-btn.icon-only {
+      padding: 4px 7px;
+      font-size: 11.5px;
+      border-radius: 7px;
+    }
+
+    button.ui-btn.danger {
+      color: var(--coral);
+    }
+
+    button.ui-btn.danger:hover {
+      background: var(--coral-soft);
+      border-color: #ebc2bb;
+    }
+
+    button.ui-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
 
     input[type="text"],
@@ -414,12 +373,12 @@
     select,
     textarea {
       font-family: inherit;
-      font-size: 13.5px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
+      font-size: 13px;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
       border-radius: 9px;
       background: #ffffff;
-      color: var(--text);
+      color: var(--ink);
       outline: none;
       width: 100%;
     }
@@ -427,96 +386,295 @@
     input:focus,
     select:focus,
     textarea:focus {
-      border-color: var(--frost);
-      box-shadow: 0 0 0 2px rgba(51, 104, 149, 0.14);
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(201, 138, 59, 0.16);
     }
 
-    .add-row {
+    /* Add row */
+    .add-box {
+      display: flex;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .add-box input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .add-box select {
+      width: 108px;
+      flex-shrink: 0;
+    }
+
+    /* Compact Setting Row */
+    .compact-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px dashed var(--line);
+    }
+
+    .opt-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-soft);
+      margin-bottom: 3px;
+    }
+
+    /* Left Roster Queue */
+    .roster-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 460px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .roster-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: var(--surface-tint);
+      border: 1px solid var(--line);
+      transition: background 0.12s ease;
+    }
+
+    .roster-item.dragging {
+      opacity: 0.45;
+    }
+
+    .roster-item.drag-over {
+      box-shadow: inset 0 2px 0 0 var(--gold);
+    }
+
+    .drag-grip {
+      color: var(--ink-faint);
+      cursor: grab;
+      padding: 2px 3px;
+      font-size: 12px;
+    }
+
+    .roster-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      min-width: 18px;
+    }
+
+    .roster-name {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 7px !important;
+      font-size: 13px !important;
+      font-weight: 700;
+      border-color: transparent !important;
+      background: transparent !important;
+    }
+
+    .roster-name:focus {
+      border-color: var(--gold) !important;
+      background: #ffffff !important;
+    }
+
+    .tier-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      flex-shrink: 0;
+      font-family: inherit;
+    }
+
+    .tier-pill.deluxe {
+      background: var(--gold-soft);
+      color: #96520a;
+      border-color: var(--gold-border);
+    }
+
+    .tier-pill.normal {
+      background: var(--frost-soft);
+      color: var(--frost-deep);
+      border-color: var(--frost-border);
+    }
+
+    .left-footer-tools {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      justify-content: space-between;
       align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
     }
 
-    .add-row input[type="text"] {
-      flex: 1 1 190px;
-      width: auto;
+    /* Right Column: Settlement Hero Card */
+    .result-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
     }
 
-    .add-row select {
-      width: auto;
-      min-width: 145px;
+    .summary-hero {
+      background: linear-gradient(135deg, #ffffff 0%, #fbf7ef 100%);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+      padding: 18px 20px;
     }
 
-    button {
-      font-family: inherit;
-      cursor: pointer;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      color: var(--text);
-      border-radius: 9px;
-      padding: 7px 12px;
-      font-size: 13px;
-      font-weight: 600;
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .summary-identity {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sheep-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      object-fit: cover;
+      border: 2px solid #ffffff;
+      box-shadow: 0 4px 12px rgba(100, 74, 42, 0.14);
+      flex-shrink: 0;
+    }
+
+    .status-chip {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      transition: all 0.14s ease;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 3px;
     }
 
-    button:hover {
-      background: var(--surface-soft);
-      border-color: #bdcad8;
+    .status-chip.ok {
+      background: var(--mint-soft);
+      color: var(--mint);
+      border: 1px solid var(--mint-border);
     }
 
-    button.btn-primary {
-      background: var(--frost);
-      border-color: var(--frost);
-      color: #ffffff;
+    .status-chip.warn {
+      background: var(--gold-soft);
+      color: #9a530b;
+      border: 1px solid var(--gold-border);
     }
 
-    button.btn-primary:hover {
-      background: var(--frost-deep);
+    .summary-headline {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 800;
+      color: var(--ink);
     }
 
-    button.btn-amber {
-      background: var(--amber);
-      border-color: var(--amber);
-      color: #ffffff;
-    }
-
-    button.btn-amber:hover {
-      filter: brightness(0.95);
-    }
-
-    button.btn-danger {
-      color: var(--red);
-    }
-
-    button.btn-danger:hover {
-      background: var(--red-bg);
-      border-color: #eab9b2;
-    }
-
-    button:disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-    }
-
-    .price-settings {
-      display: none;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed var(--border);
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-    }
-
-    .price-settings.open {
+    .kpi-strip {
       display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--line);
+      margin-bottom: 12px;
     }
 
-    /* Visual Route Map */
+    .kpi-item {
+      text-align: center;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      margin-bottom: 2px;
+    }
+
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .kpi-val.gold {
+      color: #9a530b;
+    }
+
+    .kpi-val.frost {
+      color: var(--frost-deep);
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--ink-faint);
+      margin-top: 2px;
+    }
+
+    /* Transfer Settlement Strip */
+    .transfer-box {
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: var(--mint-soft);
+      border: 1px solid var(--mint-border);
+    }
+
+    .transfer-box-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--mint);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .transfer-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 0;
+      font-size: 13.5px;
+      color: var(--ink);
+      border-top: 1px dashed rgba(39, 120, 81, 0.22);
+    }
+
+    .transfer-line:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .transfer-badge {
+      font-weight: 800;
+      color: var(--mint);
+      background: #ffffff;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--mint-border);
+      font-size: 12.5px;
+    }
+
+    /* Route Diagram */
     .route-chain {
       display: flex;
       flex-wrap: wrap;
@@ -524,382 +682,185 @@
       gap: 6px;
       padding: 10px 12px;
       border-radius: 12px;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      background: var(--surface-frost);
+      border: 1px solid var(--line-frost);
     }
 
     .route-chain.branch {
       margin-top: 8px;
-      background: #f2f8ff;
+      background: #fafcff;
       border-style: dashed;
-      border-color: #a9cbe9;
+      border-color: #b7d2eb;
     }
 
-    .route-label {
-      font-size: 12px;
+    .chain-tag {
+      font-size: 11.5px;
       font-weight: 800;
       color: var(--frost-deep);
-      margin-right: 4px;
+      margin-right: 3px;
     }
 
-    .route-node {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
+    .node-chip {
+      padding: 3px 9px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 700;
       border: 1px solid transparent;
     }
 
-    .route-node.deluxe {
-      background: var(--deluxe-bg);
-      color: var(--deluxe-text);
-      border-color: var(--deluxe-border);
+    .node-chip.deluxe {
+      background: var(--gold-soft);
+      color: #96520a;
+      border-color: var(--gold-border);
     }
 
-    .route-node.normal {
-      background: var(--normal-bg);
-      color: var(--normal-text);
-      border-color: var(--normal-border);
+    .node-chip.normal {
+      background: var(--frost-soft);
+      color: var(--frost-deep);
+      border-color: var(--frost-border);
     }
 
-    .route-node.anchor {
-      background: #fff;
-      border-color: var(--amber);
-      color: var(--amber-deep);
+    .node-chip.anchor {
+      background: #ffffff;
+      color: #96520a;
+      border-color: var(--gold);
     }
 
-    .route-arrow {
-      font-size: 11.5px;
+    .chain-arrow {
+      font-size: 11px;
       font-weight: 700;
-      color: var(--text-muted);
+      color: var(--ink-soft);
       display: inline-flex;
       align-items: center;
       gap: 3px;
     }
 
-    .route-arrow.trap {
-      color: var(--red);
+    .chain-arrow.trap {
+      color: var(--coral);
     }
 
-    /* Status Banner */
-    .status-banner {
-      border-radius: 14px;
-      padding: 12px 16px;
-      margin-bottom: 16px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      font-size: 13.5px;
-      box-shadow: var(--shadow);
-    }
-
-    .status-banner.ok {
-      background: var(--green-bg);
-      border: 1px solid var(--green-border);
-      color: #1f5c3d;
-    }
-
-    .status-banner.warn {
-      background: var(--amber-bg);
-      border: 1px solid var(--border-warm);
-      color: #7d4108;
-    }
-
-    .status-banner-msg {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex: 1;
-      min-width: 220px;
-    }
-
-    /* Summary Grid */
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid rgba(255, 255, 255, 0.94);
-      border-radius: 14px;
-      padding: 13px 15px;
-      box-shadow: var(--shadow);
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      margin-bottom: 3px;
-    }
-
-    .stat-value {
-      font-size: 20px;
-      font-weight: 800;
-      color: var(--text);
-      line-height: 1.2;
-    }
-
-    .stat-sub {
-      margin-top: 4px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-
-    /* Transfer Plan Box */
-    .transfer-card {
-      background: linear-gradient(135deg, #f6fcf8 0%, #ecf8f0 100%);
-      border: 1.5px solid var(--green-border);
-    }
-
-    .transfer-list {
+    /* Detail List (Clean, Low-clutter) */
+    .detail-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
     }
 
-    .transfer-item {
-      background: rgba(255, 255, 255, 0.9);
-      border: 1px solid #cce7d6;
-      border-radius: 11px;
-      padding: 10px 14px;
+    .detail-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 13.5px;
+      gap: 8px 12px;
+      padding: 10px 4px;
+      border-bottom: 1px solid #efe9dc;
     }
 
-    .transfer-amount {
-      font-weight: 800;
-      color: var(--green);
-      background: var(--green-bg);
-      padding: 3px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--green-border);
-      white-space: nowrap;
+    .detail-row:last-child {
+      border-bottom: none;
+      padding-bottom: 2px;
     }
 
-    /* Member List */
-    .member-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .detail-row.is-trap {
+      background: #fff9f0;
+      margin: 0 -8px;
+      padding: 10px 8px;
+      border-radius: 10px;
     }
 
-    .member-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 11px 13px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #ffffff;
-      transition: all 0.14s ease;
-    }
-
-    .member-row.is-upgrade {
-      background: var(--surface-warm);
-      border-color: var(--border-warm);
-    }
-
-    .member-row.dragging {
-      opacity: 0.45;
-    }
-
-    .member-row.drag-over {
-      box-shadow: inset 0 3px 0 0 var(--frost);
-    }
-
-    .row-left {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      flex: 1 1 420px;
+    .detail-main {
+      flex: 1 1 300px;
       min-width: 0;
     }
 
-    .drag-handle {
-      color: #98a6b5;
-      cursor: grab;
-      padding: 5px 3px;
-      margin-top: 2px;
-    }
-
-    .order-num {
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 12.5px;
-      font-weight: 800;
-      color: var(--frost-deep);
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-    .row-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .row-header {
+    .detail-name-line {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 6px;
-      margin-bottom: 4px;
-    }
-
-    .name-edit {
-      width: 118px !important;
-      padding: 3px 8px !important;
-      font-size: 14px !important;
+      font-size: 14px;
       font-weight: 700;
+      margin-bottom: 2px;
     }
 
-    .tier-btn {
-      padding: 3px 9px;
+    .mini-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
+      background: #f1ece2;
+      color: var(--ink-soft);
     }
 
-    .tier-btn.deluxe {
-      background: var(--deluxe-bg);
-      color: var(--deluxe-text);
-      border-color: var(--deluxe-border);
+    .mini-tag.lead {
+      background: var(--coral-soft);
+      color: var(--coral);
     }
 
-    .tier-btn.normal {
-      background: var(--normal-bg);
-      color: var(--normal-text);
-      border-color: var(--normal-border);
-    }
-
-    .tag {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 1px 7px;
-      border-radius: 999px;
-    }
-
-    .tag-lead {
-      background: var(--red-bg);
-      color: var(--red);
-    }
-
-    .tag-first {
-      background: var(--surface-soft);
+    .mini-tag.branch {
+      background: var(--frost-soft);
       color: var(--frost-deep);
     }
 
-    .tag-branch {
-      background: #ede9fe;
-      color: #5b3cc4;
-    }
-
-    .tag-upgrade {
-      background: var(--amber);
+    .mini-tag.trap {
+      background: var(--gold);
       color: #ffffff;
     }
 
-    .row-detail {
-      font-size: 13px;
-      color: #404b57;
+    .detail-action {
+      font-size: 12.5px;
+      color: var(--ink-soft);
     }
 
-    .row-detail .hl-pay {
-      color: var(--red);
+    .detail-action .pay {
+      color: var(--coral);
       font-weight: 700;
     }
 
-    .row-detail .hl-buy {
+    .detail-action .buy {
       color: var(--frost-deep);
       font-weight: 700;
     }
 
-    .row-right {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-    }
-
-    .settle-pill {
-      padding: 5px 10px;
-      border-radius: 10px;
-      font-size: 12.5px;
-      font-weight: 700;
+    .detail-settle {
       text-align: right;
-      background: var(--surface-soft);
-      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
     }
 
-    .settle-pill.refund {
-      background: var(--green-bg);
-      border-color: var(--green-border);
-      color: var(--green);
+    .detail-settle.refund {
+      color: var(--mint);
     }
 
-    .settle-sub {
+    .detail-settle small {
       display: block;
       font-size: 11px;
       font-weight: 500;
-      color: var(--text-muted);
+      color: var(--ink-faint);
     }
 
-    .mini-ops {
-      display: inline-flex;
-      gap: 4px;
+    /* Share Card */
+    .share-bar {
+      max-width: 1120px;
+      margin: 18px auto 0;
+      padding: 0 16px;
     }
 
-    .mini-btn {
-      padding: 5px 8px;
-      font-size: 12px;
-    }
-
-    /* Share Controls */
-    .style-pills {
-      display: inline-flex;
-      gap: 6px;
+    .share-head {
+      display: flex;
+      flex-wrap: wrap;
       align-items: center;
-    }
-
-    .pill-switch {
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-    }
-
-    .pill-switch.active {
-      background: var(--frost-bg);
-      border-color: var(--frost);
-      color: var(--frost-deep);
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
     }
 
     .share-preview {
-      width: 100%;
-      min-height: 155px;
+      min-height: 132px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12.5px;
       line-height: 1.55;
-      background: #f8fafc;
+      background: var(--surface-tint);
       resize: vertical;
     }
 
@@ -907,8 +868,8 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(23, 34, 46, 0.48);
-      backdrop-filter: blur(3px);
+      background: rgba(20, 30, 42, 0.45);
+      backdrop-filter: blur(4px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -922,11 +883,12 @@
 
     .modal-card {
       background: #ffffff;
-      border-radius: 16px;
-      max-width: 500px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      max-width: 480px;
       width: 100%;
       padding: 20px;
-      box-shadow: 0 18px 42px rgba(18, 28, 40, 0.24);
+      box-shadow: 0 18px 42px rgba(18, 28, 40, 0.22);
     }
 
     .modal-card h3 {
@@ -936,27 +898,30 @@
 
     .modal-card p {
       margin: 0 0 10px;
-      font-size: 13px;
-      color: var(--text-muted);
+      font-size: 12.5px;
+      color: var(--ink-soft);
     }
 
-    .modal-card textarea {
-      min-height: 170px;
-      margin-bottom: 12px;
+    .price-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 14px;
     }
 
     .modal-actions {
       display: flex;
       justify-content: flex-end;
       gap: 8px;
+      margin-top: 12px;
     }
 
     .toast {
       position: fixed;
       bottom: 24px;
       left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: #253646;
+      transform: translateX(-50%) translateY(18px);
+      background: var(--ink);
       color: #ffffff;
       padding: 9px 16px;
       border-radius: 999px;
@@ -973,257 +938,254 @@
       transform: translateX(-50%) translateY(0);
     }
 
-    @media (max-width: 760px) {
-      .ticket-grid,
-      .mode-tabs,
-      .sub-controls {
+    @media (max-width: 880px) {
+      .workspace {
         grid-template-columns: 1fr;
       }
 
-      .summary-grid {
-        grid-template-columns: repeat(2, 1fr);
+      .roster-list {
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 580px) {
+      .hero-title {
+        font-size: 21px;
       }
 
-      .branch-diagram {
+      .kpi-strip {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .kpi-item {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        text-align: left;
+      }
+
+      .summary-top {
         flex-direction: column;
         align-items: flex-start;
       }
 
-      .row-right {
-        width: 100%;
-        justify-content: space-between;
+      .compact-options,
+      .price-grid {
+        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Hero -->
-    <header class="hero-card">
-      <img class="hero-bg" src="./assets/banner.jpg" alt="星布谷地沐雪季温泉与季卡车票">
-      <div class="hero-overlay"></div>
-      <div class="hero-content">
-        <div class="hero-kicker">
-          <i class="fa fa-snowflake-o"></i> 星布谷地 · 沐雪季：冬日得闲时
+  <!-- 首屏头图 + 极简规则悬浮条 -->
+  <section class="hero">
+    <div class="hero-frame">
+      <img class="hero-img" src="./assets/banner.jpg" alt="星布谷地沐雪季温泉与季卡车票">
+      <div class="hero-mask"></div>
+      <div class="hero-inner">
+        <div class="hero-badge">
+          <span class="diamond"></span> 星布谷地 · 沐雪季：冬日得闲时 <span class="diamond"></span>
         </div>
-        <h1 class="hero-title">季卡传火助手（公共计算版）</h1>
-        <p class="hero-sub">纯本地计算、无需登录同步：组队防踩坑排单，或传完事后一键算出谁转给谁几块钱</p>
+        <h1 class="hero-title">季卡传火计算器</h1>
+        <div class="hero-rule-bar" id="heroRuleBar"></div>
       </div>
-    </header>
+    </div>
+  </section>
 
-    <!-- 价格与分支核心规则 -->
-    <section class="card">
-      <div class="ticket-grid" id="ticketGrid"></div>
-      <div class="branch-diagram">
-        <img class="branch-sheep" src="./assets/sheep-lantern.jpg" alt="提灯小羊">
-        <div class="branch-rules">
-          <span class="rule-chip ok"><i class="fa fa-check-circle"></i> <strong>豪华可分两支：</strong>既能 70 元传豪华，也能 40 元分出普通支线并行传</span>
-          <span class="rule-chip ok"><i class="fa fa-check-circle"></i> <strong>普通一直普通：</strong>普通传普通只花 40 元，零损耗</span>
-          <span class="rule-chip bad"><i class="fa fa-times-circle"></i> <strong>避免普通传豪华：</strong>普通升舱+送卡实扣 <span id="ruleUpgradeVal">120</span> 元，会多垫 20 元</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- 场景切换 Tabs -->
-    <nav class="mode-tabs" aria-label="使用场景">
-      <button type="button" class="mode-tab active" id="tabPlan" onclick="switchMode('plan')">
-        <span class="mode-tab-icon"><i class="fa fa-sitemap"></i></span>
-        <span>
-          <span class="mode-tab-title">我要组队排单</span>
-          <span class="mode-tab-desc">传火前算省钱：加人数、分豪华/普通支线、防踩坑</span>
-        </span>
-      </button>
-      <button type="button" class="mode-tab" id="tabSettle" onclick="switchMode('settle')">
-        <span class="mode-tab-icon"><i class="fa fa-calculator"></i></span>
-        <span>
-          <span class="mode-tab-title">已经传完 · 多退少补</span>
-          <span class="mode-tab-desc">传完后算清账：支持升舱 120、垫付车头、最简转账</span>
-        </span>
-      </button>
-    </nav>
-
-    <!-- 车队配置面板 -->
-    <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">
-          <i class="fa fa-users" style="color: var(--frost);"></i>
-          <span id="configPanelTitle">车队人数与成员编辑</span>
-        </h2>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-          <button type="button" onclick="openBatchModal()">
-            <i class="fa fa-list-ul"></i> 批量粘贴名单
-          </button>
-          <button type="button" onclick="togglePriceSettings()">
-            <i class="fa fa-wrench"></i> 自定义单价
-          </button>
-        </div>
+  <!-- 主工作台：左排单 · 右算账 -->
+  <main class="workspace">
+    <!-- 左栏：场景切换 + 车队编排 -->
+    <section class="panel">
+      <div class="segmented" role="tablist" aria-label="计算场景">
+        <button type="button" class="seg-btn active" id="tabPlan" onclick="switchMode('plan')">
+          <i class="fa fa-sitemap"></i> 组队排单
+        </button>
+        <button type="button" class="seg-btn" id="tabSettle" onclick="switchMode('settle')">
+          <i class="fa fa-calculator"></i> 传完算账
+        </button>
       </div>
 
-      <!-- 组队模式专属：人数快捷加减器 -->
-      <div class="stepper-bar" id="stepperBar">
-        <div class="stepper-box deluxe">
-          <div>
-            <div class="stepper-label" style="color: var(--deluxe-text);">豪华版人数</div>
-            <div style="font-size: 11.5px; color: var(--text-muted);" id="stepperDeluxeSub">传火 70 元/人</div>
+      <!-- 快捷人数（仅组队模式显示） -->
+      <div class="stepper-row" id="stepperRow">
+        <div class="stepper deluxe">
+          <div class="stepper-meta">
+            豪华版
+            <span class="stepper-sub" id="stepDeluxePrice">传火 70 元</span>
           </div>
-          <div class="stepper-controls">
-            <button type="button" class="step-btn" onclick="adjustTierCount('deluxe', -1)">-</button>
-            <span class="step-count" id="deluxeCountVal">2</span>
-            <button type="button" class="step-btn" onclick="adjustTierCount('deluxe', 1)">+</button>
+          <div class="step-ctrl">
+            <button type="button" class="ui-btn step" onclick="adjustTierCount('deluxe', -1)">-</button>
+            <span class="step-num" id="deluxeCountVal">2</span>
+            <button type="button" class="ui-btn step" onclick="adjustTierCount('deluxe', 1)">+</button>
           </div>
         </div>
-        <div class="stepper-box normal">
-          <div>
-            <div class="stepper-label" style="color: var(--normal-text);">普通版人数</div>
-            <div style="font-size: 11.5px; color: var(--text-muted);" id="stepperNormalSub">传火 40 元/人</div>
+        <div class="stepper normal">
+          <div class="stepper-meta">
+            普通版
+            <span class="stepper-sub" id="stepNormalPrice">传火 40 元</span>
           </div>
-          <div class="stepper-controls">
-            <button type="button" class="step-btn" onclick="adjustTierCount('normal', -1)">-</button>
-            <span class="step-count" id="normalCountVal">2</span>
-            <button type="button" class="step-btn" onclick="adjustTierCount('normal', 1)">+</button>
+          <div class="step-ctrl">
+            <button type="button" class="ui-btn step" onclick="adjustTierCount('normal', -1)">-</button>
+            <span class="step-num" id="normalCountVal">2</span>
+            <button type="button" class="ui-btn step" onclick="adjustTierCount('normal', 1)">+</button>
           </div>
         </div>
       </div>
 
-      <!-- 垫付人 / 分支起点设置 -->
-      <div class="sub-controls">
-        <div class="field-group">
-          <label for="sponsorSelect">车头 28 元差价由谁垫付？</label>
+      <!-- 垫付人与分枝点 -->
+      <div class="compact-options">
+        <div class="opt-field">
+          <label for="sponsorSelect">车头 28 元垫付人</label>
           <select id="sponsorSelect" onchange="changeSponsor(this.value)"></select>
         </div>
-        <div class="field-group" id="branchSelectGroup">
-          <label for="branchAnchorSelect">普通版从哪位豪华成员分枝出去？</label>
+        <div class="opt-field" id="branchField">
+          <label for="branchAnchorSelect">普通支线从哪分出</label>
           <select id="branchAnchorSelect" onchange="changeBranchAnchor(this.value)"></select>
         </div>
-        <div class="field-group" id="settleQuickGroup" style="display: none;">
-          <label>顺序检查与快捷整理</label>
-          <button type="button" class="btn-amber" style="width: 100%; justify-content: center;" onclick="sortDeluxeFirst()">
-            <i class="fa fa-magic"></i> 按「豪华在前、普通在后」重排预览
+        <div class="opt-field" id="settleSortField" style="display: none;">
+          <label>快捷调整</label>
+          <button type="button" class="ui-btn gold" style="width: 100%;" onclick="sortDeluxeFirst()">
+            <i class="fa fa-magic"></i> 豪华排前重排
           </button>
         </div>
       </div>
 
-      <!-- 加人栏 -->
-      <div class="add-row">
-        <input type="text" id="newMemberName" placeholder="输入成员昵称（例如：小星）" maxlength="24"
+      <!-- 添加成员 -->
+      <div class="add-box">
+        <input type="text" id="newMemberName" placeholder="输入昵称加入车队" maxlength="24"
                onkeydown="if(event.key==='Enter'){event.preventDefault();addMember();}">
         <select id="newMemberTier" aria-label="选择版本">
-          <option value="deluxe">豪华版 (70元)</option>
-          <option value="normal">普通版 (40元)</option>
+          <option value="deluxe">豪华版</option>
+          <option value="normal">普通版</option>
         </select>
-        <button type="button" class="btn-primary" onclick="addMember()">
-          <i class="fa fa-plus"></i> 加入队列
-        </button>
-        <button type="button" onclick="loadSampleTeam()">
-          <i class="fa fa-undo"></i> 示例车队
-        </button>
-        <button type="button" class="btn-danger" onclick="clearTeam()">
-          <i class="fa fa-trash-o"></i> 清空
-        </button>
+        <button type="button" class="ui-btn frost" onclick="addMember()">添加</button>
       </div>
 
-      <div class="price-settings" id="priceSettings">
-        <div class="field-group">
-          <label for="cfgNormalSingle">普通单人原价 (元)</label>
-          <input type="number" id="cfgNormalSingle" min="0" step="1" onchange="updatePrices()">
+      <!-- 成员队列 -->
+      <div class="roster-list" id="rosterList"></div>
+
+      <!-- 底部辅助按钮 -->
+      <div class="left-footer-tools">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="ui-btn" onclick="openBatchModal()"><i class="fa fa-list-ul"></i> 批量导入</button>
+          <button type="button" class="ui-btn" onclick="openPriceModal()"><i class="fa fa-sliders"></i> 单价</button>
         </div>
-        <div class="field-group">
-          <label for="cfgNormalDual">普通双人原价 (元)</label>
-          <input type="number" id="cfgNormalDual" min="0" step="1" onchange="updatePrices()">
-        </div>
-        <div class="field-group">
-          <label for="cfgNormalRelay">普通传火价 (元)</label>
-          <input type="number" id="cfgNormalRelay" min="0" step="1" onchange="updatePrices()">
-        </div>
-        <div class="field-group">
-          <label for="cfgDeluxeSingle">豪华单人原价 (元)</label>
-          <input type="number" id="cfgDeluxeSingle" min="0" step="1" onchange="updatePrices()">
-        </div>
-        <div class="field-group">
-          <label for="cfgDeluxeDual">豪华双人原价 (元)</label>
-          <input type="number" id="cfgDeluxeDual" min="0" step="1" onchange="updatePrices()">
-        </div>
-        <div class="field-group">
-          <label for="cfgDeluxeRelay">豪华传火价 (元)</label>
-          <input type="number" id="cfgDeluxeRelay" min="0" step="1" onchange="updatePrices()">
-        </div>
-        <div class="field-group">
-          <label for="cfgUpgradeCost">普通升舱送豪华实扣 (元)</label>
-          <input type="number" id="cfgUpgradeCost" min="0" step="1" onchange="updatePrices()">
+        <div style="display: flex; gap: 6px;">
+          <button type="button" class="ui-btn" onclick="loadSampleTeam()">示例</button>
+          <button type="button" class="ui-btn danger" onclick="clearTeam()">清空</button>
         </div>
       </div>
     </section>
 
-    <!-- 顺序预警条 -->
-    <div class="status-banner ok" id="orderStatusBanner"></div>
+    <!-- 右栏：实时算账结论与路线 -->
+    <div class="result-stack">
+      <!-- 核心结论卡 -->
+      <section class="summary-hero">
+        <div class="summary-top">
+          <div class="summary-identity">
+            <img class="sheep-avatar" src="./assets/sheep-lantern.jpg" alt="提灯小羊">
+            <div>
+              <span class="status-chip ok" id="statusChip">零升舱损耗</span>
+              <h2 class="summary-headline" id="summaryHeadline">全队共 4 人，豪华 2 / 普通 2</h2>
+            </div>
+          </div>
+          <div id="headlineAction"></div>
+        </div>
 
-    <!-- 可视化传火路线图 -->
-    <section class="card" id="routeMapCard">
-      <div class="section-head">
-        <h2 class="section-title">
-          <i class="fa fa-code-fork" style="color: var(--frost);"></i>
-          传火路线图
-        </h2>
-        <span style="font-size: 12px; color: var(--text-muted);" id="routeMapHint"></span>
-      </div>
-      <div id="routeMapBody"></div>
-    </section>
+        <div class="kpi-strip" id="kpiStrip"></div>
 
-    <!-- 核心汇总指标 -->
-    <section class="summary-grid" id="summaryGrid"></section>
+        <div class="transfer-box" id="transferBox">
+          <div class="transfer-box-title"><i class="fa fa-exchange"></i> 结束最简转账（照着转就好）</div>
+          <div id="transferList"></div>
+        </div>
+      </section>
 
-    <!-- 最简转账结算方案 -->
-    <section class="card transfer-card" id="transferPlanCard">
-      <div class="section-head">
-        <h2 class="section-title" style="color: var(--green);">
-          <i class="fa fa-exchange"></i>
-          结束最简转账方案（直接照着转）
-        </h2>
-        <span style="font-size: 12px; color: var(--green);">自动配对补款与退款，一分不差</span>
-      </div>
-      <div class="transfer-list" id="transferList"></div>
-    </section>
+      <!-- 传火路线图 -->
+      <section class="panel" id="routeCard">
+        <div class="panel-title-row">
+          <h3 class="panel-heading"><span class="diamond frost"></span> 传火路线图</h3>
+          <span style="font-size: 12px; color: var(--ink-soft);" id="routeHint"></span>
+        </div>
+        <div id="routeMapBody"></div>
+      </section>
 
-    <!-- 每人明细列表 -->
-    <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">
-          <i class="fa fa-list-ol" style="color: var(--frost);"></i>
-          每人操作与实付明细
-        </h2>
-        <span style="font-size: 12px; color: var(--text-muted);">拖拽行首图标或用箭头调序；点击版本标签直接切换</span>
-      </div>
-      <div class="member-list" id="memberList"></div>
-    </section>
+      <!-- 每人操作与账单明细 -->
+      <section class="panel">
+        <div class="panel-title-row">
+          <h3 class="panel-heading"><span class="diamond"></span> 每人操作与实付</h3>
+          <span style="font-size: 12px; color: var(--ink-faint);" id="detailSubNote"></span>
+        </div>
+        <div class="detail-list" id="detailList"></div>
+      </section>
+    </div>
+  </main>
 
-    <!-- 群分享纯文字 -->
-    <section class="card">
-      <div class="section-head">
-        <h2 class="section-title">
-          <i class="fa fa-file-text-o" style="color: var(--frost);"></i>
-          群分享纯文字
-        </h2>
-        <div class="style-pills">
-          <button type="button" class="pill-switch active" id="styleBriefBtn" onclick="setShareStyle('brief')">简洁版（发群推荐）</button>
-          <button type="button" class="pill-switch" id="styleDetailBtn" onclick="setShareStyle('detail')">明细版</button>
-          <button type="button" class="btn-primary" onclick="copyShareText()">
-            <i class="fa fa-copy"></i> 复制文案
-          </button>
+  <!-- 底部群文案区 -->
+  <section class="share-bar">
+    <div class="panel">
+      <div class="share-head">
+        <h3 class="panel-heading"><span class="diamond"></span> 发群纯文字</h3>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+          <button type="button" class="ui-btn" id="styleBriefBtn" onclick="setShareStyle('brief')">简洁版</button>
+          <button type="button" class="ui-btn" id="styleDetailBtn" onclick="setShareStyle('detail')">明细版</button>
+          <button type="button" class="ui-btn gold" onclick="copyShareText()"><i class="fa fa-copy"></i> 复制发群里</button>
         </div>
       </div>
       <textarea class="share-preview" id="shareTextPreview" readonly></textarea>
-    </section>
-  </div>
+    </div>
+  </section>
 
   <!-- 批量导入弹窗 -->
   <div class="modal-backdrop" id="batchModal" onclick="if(event.target === this) closeBatchModal()">
     <div class="modal-card">
-      <h3><i class="fa fa-list-ul"></i> 批量粘贴接龙名单</h3>
-      <p>每行一人，支持 <code>1.杰克（豪华版）</code>、<code>薇薇 普通</code> 或仅写昵称（默认普通版）。导入将替换当前列表。</p>
-      <textarea id="batchTextarea" placeholder="1.车头小星（豪华版）&#10;2.队友A（豪华版）&#10;3.队友B（普通版）"></textarea>
+      <h3><i class="fa fa-list-ul"></i> 批量导入接龙名单</h3>
+      <p>每行一人，支持 <code>1.杰克（豪华版）</code>、<code>薇薇 普通</code> 或只写昵称（默认普通版）。</p>
+      <textarea id="batchTextarea" style="min-height: 170px;" placeholder="1.车头小星（豪华版）&#10;2.队友A（豪华版）&#10;3.队友B（普通版）"></textarea>
       <div class="modal-actions">
-        <button type="button" onclick="closeBatchModal()">取消</button>
-        <button type="button" class="btn-primary" onclick="applyBatchImport()">确认导入</button>
+        <button type="button" class="ui-btn" onclick="closeBatchModal()">取消</button>
+        <button type="button" class="ui-btn gold" onclick="applyBatchImport()">确认导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 自定义单价弹窗 -->
+  <div class="modal-backdrop" id="priceModal" onclick="if(event.target === this) closePriceModal()">
+    <div class="modal-card">
+      <h3><i class="fa fa-sliders"></i> 自定义季卡单价（元）</h3>
+      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改。</p>
+      <div class="price-grid">
+        <div class="opt-field">
+          <label for="cfgNormalSingle">普通单人原价</label>
+          <input type="number" id="cfgNormalSingle" min="0" step="1">
+        </div>
+        <div class="opt-field">
+          <label for="cfgDeluxeSingle">豪华单人原价</label>
+          <input type="number" id="cfgDeluxeSingle" min="0" step="1">
+        </div>
+        <div class="opt-field">
+          <label for="cfgNormalDual">普通双人原价</label>
+          <input type="number" id="cfgNormalDual" min="0" step="1">
+        </div>
+        <div class="opt-field">
+          <label for="cfgDeluxeDual">豪华双人原价</label>
+          <input type="number" id="cfgDeluxeDual" min="0" step="1">
+        </div>
+        <div class="opt-field">
+          <label for="cfgNormalRelay">普通传火副卡价</label>
+          <input type="number" id="cfgNormalRelay" min="0" step="1">
+        </div>
+        <div class="opt-field">
+          <label for="cfgDeluxeRelay">豪华传火副卡价</label>
+          <input type="number" id="cfgDeluxeRelay" min="0" step="1">
+        </div>
+      </div>
+      <div class="opt-field">
+        <label for="cfgUpgradeCost">普通升舱并送豪华实扣</label>
+        <input type="number" id="cfgUpgradeCost" min="0" step="1">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复官方价</button>
+        <button type="button" class="ui-btn gold" onclick="savePriceModal()">保存生效</button>
       </div>
     </div>
   </div>
@@ -1231,7 +1193,7 @@
   <div class="toast" id="toast"></div>
 
   <script>
-    const STORAGE_KEY = 'star_valley_pass_public_calc_v4';
+    const STORAGE_KEY = 'star_valley_pass_public_calc_v5';
 
     const DEFAULT_PRICES = {
       normalSingle: 68,
@@ -1259,14 +1221,14 @@
         shareStyle: 'brief',
         prices: { ...DEFAULT_PRICES },
         sponsorIndex: 0,
-        branchAnchorIndex: -1, // -1 means auto (last deluxe before normals)
+        branchAnchorIndex: -1,
         members: SAMPLE_MEMBERS.map(m => ({ ...m }))
       };
     }
 
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('star_valley_pass_public_calc_v3');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('star_valley_pass_public_calc_v4');
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.members) && parsed.prices) {
@@ -1343,7 +1305,6 @@
     }
 
     function computeOptimalTransfers(rows) {
-      // Work in integer cents for zero floating drift
       const payers = [];
       const receivers = [];
       rows.forEach(r => {
@@ -1366,7 +1327,6 @@
         if (recv.cents === 0) ri += 1;
       }
 
-      // Group identical (to, cents) so output reads cleanly like "A、B、C -> 转给 可可亚 4元"
       const grouped = [];
       rawPairs.forEach(pair => {
         const existing = grouped.find(g => g.to === pair.to && g.cents === pair.cents);
@@ -1426,18 +1386,11 @@
           prevIdx = branchAnchorIdx;
         }
 
-        // Determine outgoing links (in branch mode, branchAnchorIdx can feed next deluxe AND first normal!)
         const nextIndices = [];
         if (canBranch) {
-          if (i < firstNormalIdx - 1) {
-            nextIndices.push(i + 1);
-          }
-          if (i === branchAnchorIdx) {
-            nextIndices.push(firstNormalIdx);
-          }
-          if (i >= firstNormalIdx && i < n - 1) {
-            nextIndices.push(i + 1);
-          }
+          if (i < firstNormalIdx - 1) nextIndices.push(i + 1);
+          if (i === branchAnchorIdx) nextIndices.push(firstNormalIdx);
+          if (i >= firstNormalIdx && i < n - 1) nextIndices.push(i + 1);
         } else if (i < n - 1) {
           nextIndices.push(i + 1);
         }
@@ -1452,12 +1405,10 @@
         if (n === 1) {
           gameCost = singlePrice(m.tier);
         } else if (i === 0) {
-          // First stick buys dual card for its primary outgoing target
           const primaryTargetIdx = nextIndices[0];
           const primaryTarget = members[primaryTargetIdx];
           gameCost = dualPrice(primaryTarget.tier);
           recvNext += relayPrice(primaryTarget.tier);
-          // Any secondary branch from #1 only costs relay price and receives relay price
           for (let k = 1; k < nextIndices.length; k++) {
             const branchTarget = members[nextIndices[k]];
             gameCost += relayPrice(branchTarget.tier);
@@ -1568,184 +1519,175 @@
       const calc = calculateRelay();
       const isPlan = state.mode === 'plan';
 
-      // Mode tabs
-      document.getElementById('tabPlan').classList.toggle('active', isPlan);
-      document.getElementById('tabSettle').classList.toggle('active', !isPlan);
-      document.getElementById('stepperBar').style.display = isPlan ? 'grid' : 'none';
-      document.getElementById('branchSelectGroup').style.display = isPlan ? 'block' : 'none';
-      document.getElementById('settleQuickGroup').style.display = isPlan ? 'none' : 'block';
-      document.getElementById('configPanelTitle').textContent = isPlan ? '快速人数排单与支线设置' : '实际传火顺序与垫付人设置';
-
-      // Share style pills
-      document.getElementById('styleBriefBtn').classList.toggle('active', state.shareStyle === 'brief');
-      document.getElementById('styleDetailBtn').classList.toggle('active', state.shareStyle === 'detail');
-
-      // Price ticket cards
-      const normalLeadDiff = p.normalSingle - p.normalRelay;
-      const deluxeLeadDiff = p.deluxeSingle - p.deluxeRelay;
-      document.getElementById('ruleUpgradeVal').textContent = p.upgradeAndSendDeluxe;
-      document.getElementById('ticketGrid').innerHTML = `
-        <div class="ticket-card normal">
-          <div>
-            <div class="ticket-name">普通旅行季卡</div>
-            <div class="ticket-prices">单人 ${p.normalSingle} 元 · 双人 ${p.normalDual} 元 · 车头差 ${normalLeadDiff} 元</div>
-          </div>
-          <div class="ticket-relay-tag">
-            <span class="ticket-relay-num">${p.normalRelay} 元</span>
-            <span class="ticket-relay-sub">传火副卡价</span>
-          </div>
-        </div>
-        <div class="ticket-card deluxe">
-          <div>
-            <div class="ticket-name">奇遇旅行季卡（豪华版）</div>
-            <div class="ticket-prices">单人 ${p.deluxeSingle} 元 · 双人 ${p.deluxeDual} 元 · 车头差 ${deluxeLeadDiff} 元</div>
-          </div>
-          <div class="ticket-relay-tag">
-            <span class="ticket-relay-num">${p.deluxeRelay} 元</span>
-            <span class="ticket-relay-sub">传火副卡价</span>
-          </div>
-        </div>
+      // Hero rule bar (1 concise glance)
+      document.getElementById('heroRuleBar').innerHTML = `
+        <span class="hero-rule-item">普通：单人 ${p.normalSingle} / 双人 ${p.normalDual}（传火 <strong>${p.normalRelay} 元</strong>）</span>
+        <span class="diamond"></span>
+        <span class="hero-rule-item">豪华：单人 ${p.deluxeSingle} / 双人 ${p.deluxeDual}（传火 <strong>${p.deluxeRelay} 元</strong>）</span>
+        <span class="diamond"></span>
+        <span class="hero-rule-item">豪华可分两支，普通一直普通（普通升舱送豪华扣 <strong>${p.upgradeAndSendDeluxe} 元</strong>）</span>
       `;
 
-      // Sync price inputs & steppers
-      document.getElementById('cfgNormalSingle').value = p.normalSingle;
-      document.getElementById('cfgNormalDual').value = p.normalDual;
-      document.getElementById('cfgNormalRelay').value = p.normalRelay;
-      document.getElementById('cfgDeluxeSingle').value = p.deluxeSingle;
-      document.getElementById('cfgDeluxeDual').value = p.deluxeDual;
-      document.getElementById('cfgDeluxeRelay').value = p.deluxeRelay;
-      document.getElementById('cfgUpgradeCost').value = p.upgradeAndSendDeluxe;
+      // Mode tabs & left controls
+      document.getElementById('tabPlan').classList.toggle('active', isPlan);
+      document.getElementById('tabSettle').classList.toggle('active', !isPlan);
+      document.getElementById('stepperRow').style.display = isPlan ? 'grid' : 'none';
+      document.getElementById('branchField').style.display = isPlan ? 'block' : 'none';
+      document.getElementById('settleSortField').style.display = isPlan ? 'none' : 'block';
+
+      document.getElementById('styleBriefBtn').classList.toggle('gold', state.shareStyle === 'brief');
+      document.getElementById('styleDetailBtn').classList.toggle('gold', state.shareStyle === 'detail');
 
       const wantDeluxe = state.members.filter(m => m.tier === 'deluxe').length;
-      const wantNormal = n - wantDeluxe;
       document.getElementById('deluxeCountVal').textContent = wantDeluxe;
-      document.getElementById('normalCountVal').textContent = wantNormal;
-      document.getElementById('stepperDeluxeSub').textContent = `传火 ${p.deluxeRelay} 元/人`;
-      document.getElementById('stepperNormalSub').textContent = `传火 ${p.normalRelay} 元/人`;
+      document.getElementById('normalCountVal').textContent = n - wantDeluxe;
+      document.getElementById('stepDeluxePrice').textContent = `传火 ${p.deluxeRelay} 元`;
+      document.getElementById('stepNormalPrice').textContent = `传火 ${p.normalRelay} 元`;
 
       const addSelect = document.getElementById('newMemberTier');
-      addSelect.options[0].textContent = `豪华版 (${p.deluxeRelay}元)`;
-      addSelect.options[1].textContent = `普通版 (${p.normalRelay}元)`;
+      addSelect.options[0].textContent = `豪华(${p.deluxeRelay})`;
+      addSelect.options[1].textContent = `普通(${p.normalRelay})`;
 
-      // Sponsor selector
+      // Sponsor & branch selectors
       const sponsorSelect = document.getElementById('sponsorSelect');
       if (n === 0) {
-        sponsorSelect.innerHTML = '<option value="0">请先添加成员</option>';
+        sponsorSelect.innerHTML = '<option value="0">暂无成员</option>';
         sponsorSelect.disabled = true;
       } else {
         sponsorSelect.disabled = false;
         sponsorSelect.innerHTML = state.members.map((m, i) => `
           <option value="${i}" ${i === calc.sponsorIdx ? 'selected' : ''}>
-            #${i + 1} ${escapeHtml(m.name)}${i === 0 ? '（第1棒自己垫）' : '（替第1棒垫车头）'}
+            #${i + 1} ${escapeHtml(m.name)}${i === 0 ? '（自己垫）' : '（垫给#1）'}
           </option>
         `).join('');
       }
 
-      // Branch anchor selector
       const branchSelect = document.getElementById('branchAnchorSelect');
       if (!calc.canBranch) {
-        branchSelect.innerHTML = '<option value="-1">同时有豪华在前、普通在后时可分枝</option>';
+        branchSelect.innerHTML = '<option value="-1">豪华在前且有普通时可选</option>';
         branchSelect.disabled = true;
       } else {
         branchSelect.disabled = false;
-        const deluxeMembers = state.members
-          .map((m, i) => ({ m, i }))
-          .filter(x => x.m.tier === 'deluxe');
+        const deluxeMembers = state.members.map((m, i) => ({ m, i })).filter(x => x.m.tier === 'deluxe');
         branchSelect.innerHTML = deluxeMembers.map(({ m, i }) => {
-          const isDefault = i === deluxeMembers[deluxeMembers.length - 1].i;
-          const label = isDefault
-            ? `#${i + 1} ${escapeHtml(m.name)}（顺接队尾，单链传）`
-            : `#${i + 1} ${escapeHtml(m.name)}（分出支线并行传）`;
-          return `<option value="${i}" ${i === calc.branchAnchorIdx ? 'selected' : ''}>${label}</option>`;
+          const isLast = i === deluxeMembers[deluxeMembers.length - 1].i;
+          return `<option value="${i}" ${i === calc.branchAnchorIdx ? 'selected' : ''}>#${i + 1} ${escapeHtml(m.name)}${isLast ? '（顺接）' : '（并行分枝）'}</option>`;
         }).join('');
       }
 
-      // Order Status Banner
-      const bannerEl = document.getElementById('orderStatusBanner');
-      if (n <= 1) {
-        bannerEl.className = 'status-banner ok';
-        bannerEl.innerHTML = '<div class="status-banner-msg"><i class="fa fa-info-circle"></i> 至少需要 2 位成员才能拼双人卡并计算平摊金额。</div>';
-      } else if (calc.firstMismatchedLead) {
-        bannerEl.className = 'status-banner warn';
-        bannerEl.innerHTML = `
-          <div class="status-banner-msg">
-            <i class="fa fa-exclamation-triangle"></i>
-            <span>注意：第 1 棒想要豪华版但第 2 棒只要普通版，直接买普通双人会让第 1 棒拿不到豪华！请把豪华版排到前面。</span>
-          </div>
-          <button type="button" class="btn-amber" onclick="sortDeluxeFirst()"><i class="fa fa-magic"></i> 一键豪华排前</button>
-        `;
-      } else if (calc.upgradeCount > 0) {
-        bannerEl.className = 'status-banner warn';
-        bannerEl.innerHTML = `
-          <div class="status-banner-msg">
-            <i class="fa fa-exclamation-triangle"></i>
-            <span>发现 ${calc.upgradeCount} 处「普通传豪华」需升舱实扣 ${p.upgradeAndSendDeluxe} 元（多垫 ${p.upgradeAndSendDeluxe - p.deluxeRelay - (p.deluxeRelay - p.normalRelay)} 元）！${isPlan ? '建议点右侧一键把豪华排前面。' : '下方已自动帮你把多垫的钱平摊并算出最简转账方案。'}</span>
-          </div>
-          ${isPlan ? '<button type="button" class="btn-amber" onclick="sortDeluxeFirst()"><i class="fa fa-magic"></i> 一键豪华排前</button>' : ''}
-        `;
-      } else {
-        bannerEl.className = 'status-banner ok';
-        bannerEl.innerHTML = `
-          <div class="status-banner-msg">
-            <i class="fa fa-check-circle"></i>
-            <span>零升舱损耗！全队只需平摊车头差价 ${formatTrimMoney(calc.totalExtra)} 元（每人 ${formatMoney(calc.perPersonExtra)} 元）。</span>
-          </div>
-        `;
-      }
-
-      // Route Map
+      renderRoster(calc);
+      renderSummaryHero(calc);
       renderRouteMap(calc);
-
-      // Summary Grid
-      const finalDeluxeCost = n > 0 ? p.deluxeRelay + calc.perPersonExtra : 0;
-      const finalNormalCost = n > 0 ? p.normalRelay + calc.perPersonExtra : 0;
-      document.getElementById('summaryGrid').innerHTML = `
-        <div class="stat-card">
-          <div class="stat-label">参与总人数</div>
-          <div class="stat-value">${n} 人</div>
-          <div class="stat-sub">豪华 ${calc.finalDeluxeCount} 人 / 普通 ${calc.finalNormalCount} 人</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">总待平摊多垫</div>
-          <div class="stat-value">${formatTrimMoney(calc.totalExtra)} 元</div>
-          <div class="stat-sub">全队游戏实充总额 ${formatTrimMoney(calc.totalSpent)} 元</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">每人平摊金额</div>
-          <div class="stat-value" style="color: var(--frost-deep);">${formatMoney(calc.perPersonExtra)} 元</div>
-          <div class="stat-sub">${n > 0 ? `${formatTrimMoney(calc.totalExtra)} ÷ ${n} 人` : '暂无成员'}</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">最终人均实付</div>
-          <div class="stat-value" style="font-size: 16px; padding-top: 3px;">豪华 ${formatMoney(finalDeluxeCost)} / 普通 ${formatMoney(finalNormalCost)}</div>
-          <div class="stat-sub">对比单人直购省 ${n > 0 ? formatMoney(p.deluxeSingle - finalDeluxeCost) : '0.00'} 元</div>
-        </div>
-      `;
-
-      // Transfer Plan
-      const transferListEl = document.getElementById('transferList');
-      if (n <= 1 || calc.transfers.length === 0) {
-        transferListEl.innerHTML = '<div style="font-size:13px; color:var(--text-muted);">暂无需要相互平摊的转账。</div>';
-      } else {
-        transferListEl.innerHTML = calc.transfers.map(t => `
-          <div class="transfer-item">
-            <span><strong>${t.fromList.map(escapeHtml).join('、')}</strong>（共 ${t.fromList.length} 人） → 转给 <strong>${escapeHtml(t.to)}</strong></span>
-            <span class="transfer-amount">每人 ${formatTrimMoney(t.cents / 100)} 元</span>
-          </div>
-        `).join('');
-      }
-
-      // Member List
-      renderMemberList(calc);
-
-      // Share text
+      renderDetailList(calc);
       document.getElementById('shareTextPreview').value = buildShareText(calc);
     }
 
+    function renderRoster(calc) {
+      const n = state.members.length;
+      const list = document.getElementById('rosterList');
+      if (n === 0) {
+        list.innerHTML = '<div style="text-align:center; padding: 20px; font-size:13px; color: var(--ink-faint);">队列为空，请上方添加成员或点击「示例」</div>';
+        return;
+      }
+
+      list.innerHTML = state.members.map((m, i) => `
+        <div class="roster-item"
+             draggable="true"
+             ondragstart="handleDragStart(event, ${i})"
+             ondragover="handleDragOver(event, ${i})"
+             ondragleave="handleDragLeave(event)"
+             ondrop="handleDrop(event, ${i})"
+             ondragend="handleDragEnd()">
+          <span class="drag-grip" title="拖拽调序"><i class="fa fa-bars"></i></span>
+          <span class="roster-num">${i + 1}</span>
+          <input class="roster-name" type="text" value="${escapeHtml(m.name)}" maxlength="24" onchange="renameMember(${i}, this.value)">
+          <button type="button" class="tier-pill ${m.tier}" onclick="toggleTier(${i})" title="切换版本">${m.tier === 'deluxe' ? '豪华' : '普通'}</button>
+          <button type="button" class="ui-btn icon-only" onclick="moveMember(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移"><i class="fa fa-angle-up"></i></button>
+          <button type="button" class="ui-btn icon-only" onclick="moveMember(${i}, 1)" ${i === n - 1 ? 'disabled' : ''} title="下移"><i class="fa fa-angle-down"></i></button>
+          <button type="button" class="ui-btn icon-only danger" onclick="removeMember(${i})" title="删除"><i class="fa fa-times"></i></button>
+        </div>
+      `).join('');
+    }
+
+    function renderSummaryHero(calc) {
+      const p = state.prices;
+      const n = calc.rows.length;
+      const chip = document.getElementById('statusChip');
+      const headline = document.getElementById('summaryHeadline');
+      const actionBox = document.getElementById('headlineAction');
+      const kpiStrip = document.getElementById('kpiStrip');
+      const transferBox = document.getElementById('transferBox');
+      const transferList = document.getElementById('transferList');
+
+      if (n === 0) {
+        chip.className = 'status-chip warn';
+        chip.textContent = '等待加人';
+        headline.textContent = '请添加至少 2 位成员开始算账';
+        actionBox.innerHTML = '';
+        kpiStrip.innerHTML = '';
+        transferBox.style.display = 'none';
+        return;
+      }
+
+      if (calc.firstMismatchedLead) {
+        chip.className = 'status-chip warn';
+        chip.innerHTML = '<i class="fa fa-exclamation-triangle"></i> 第1棒版本不匹配';
+        headline.textContent = `共 ${n} 人 · 请把豪华版排到普通版前面`;
+        actionBox.innerHTML = '<button type="button" class="ui-btn gold" onclick="sortDeluxeFirst()"><i class="fa fa-magic"></i> 一键豪华排前</button>';
+      } else if (calc.upgradeCount > 0) {
+        chip.className = 'status-chip warn';
+        chip.innerHTML = `<i class="fa fa-exclamation-triangle"></i> 含 ${calc.upgradeCount} 处普通升舱(${p.upgradeAndSendDeluxe}元)`;
+        headline.textContent = `共 ${n} 人 · 最终豪华 ${calc.finalDeluxeCount} / 普通 ${calc.finalNormalCount}`;
+        actionBox.innerHTML = state.mode === 'plan'
+          ? '<button type="button" class="ui-btn gold" onclick="sortDeluxeFirst()"><i class="fa fa-magic"></i> 一键豪华排前</button>'
+          : '';
+      } else {
+        chip.className = 'status-chip ok';
+        chip.innerHTML = '<i class="fa fa-check-circle"></i> 零升舱损耗最优顺序';
+        headline.textContent = `共 ${n} 人 · 豪华 ${calc.finalDeluxeCount} / 普通 ${calc.finalNormalCount}`;
+        actionBox.innerHTML = '';
+      }
+
+      const finalDeluxeCost = p.deluxeRelay + calc.perPersonExtra;
+      const finalNormalCost = p.normalRelay + calc.perPersonExtra;
+      const savedDeluxe = p.deluxeSingle - finalDeluxeCost;
+      const savedNormal = p.normalSingle - finalNormalCost;
+
+      kpiStrip.innerHTML = `
+        <div class="kpi-item">
+          <div class="kpi-label">多垫平摊</div>
+          <div class="kpi-val">${formatTrimMoney(calc.perPersonExtra)} 元/人</div>
+          <div class="kpi-sub">总多垫 ${formatTrimMoney(calc.totalExtra)} 元 ÷ ${n}</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">豪华最终实付</div>
+          <div class="kpi-val gold">${formatTrimMoney(finalDeluxeCost)} 元</div>
+          <div class="kpi-sub">比单买省 ${formatTrimMoney(savedDeluxe)} 元</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-label">普通最终实付</div>
+          <div class="kpi-val frost">${formatTrimMoney(finalNormalCost)} 元</div>
+          <div class="kpi-sub">比单买省 ${formatTrimMoney(savedNormal)} 元</div>
+        </div>
+      `;
+
+      if (n <= 1 || calc.transfers.length === 0) {
+        transferBox.style.display = 'none';
+      } else {
+        transferBox.style.display = 'block';
+        transferList.innerHTML = calc.transfers.map(t => `
+          <div class="transfer-line">
+            <span><strong>${t.fromList.map(escapeHtml).join('、')}</strong>（${t.fromList.length}人）→ 转给 <strong>${escapeHtml(t.to)}</strong></span>
+            <span class="transfer-badge">每人 ${formatTrimMoney(t.cents / 100)} 元</span>
+          </div>
+        `).join('');
+      }
+    }
+
     function renderRouteMap(calc) {
-      const card = document.getElementById('routeMapCard');
+      const card = document.getElementById('routeCard');
       const body = document.getElementById('routeMapBody');
-      const hint = document.getElementById('routeMapHint');
+      const hint = document.getElementById('routeHint');
       const rows = calc.rows;
 
       if (rows.length === 0) {
@@ -1755,133 +1697,109 @@
       card.style.display = 'block';
 
       if (calc.canBranch && calc.branchAnchorIdx !== calc.firstNormalIdx - 1) {
-        hint.textContent = `并行分支：主线传豪华，由 #${calc.branchAnchorIdx + 1} ${rows[calc.branchAnchorIdx].name} 分出普通支线`;
+        hint.textContent = `由 #${calc.branchAnchorIdx + 1} ${rows[calc.branchAnchorIdx].name} 分出普通支线并行传`;
         const mainChain = rows.slice(0, calc.firstNormalIdx).map((r, idx) => {
           const arrow = idx < calc.firstNormalIdx - 1
-            ? `<span class="route-arrow"><i class="fa fa-long-arrow-right"></i> ${state.prices.deluxeRelay}元</span>`
+            ? `<span class="chain-arrow"><i class="fa fa-long-arrow-right"></i> ${state.prices.deluxeRelay}</span>`
             : '';
-          return `<span class="route-node ${r.wantTier}">${r.index + 1}.${escapeHtml(r.name)}</span>${arrow}`;
+          return `<span class="node-chip ${r.wantTier}">${r.index + 1}.${escapeHtml(r.name)}</span>${arrow}`;
         }).join('');
 
         const anchor = rows[calc.branchAnchorIdx];
         const branchNodes = rows.slice(calc.firstNormalIdx).map((r, idx, arr) => {
           const arrow = idx < arr.length - 1
-            ? `<span class="route-arrow"><i class="fa fa-long-arrow-right"></i> ${state.prices.normalRelay}元</span>`
+            ? `<span class="chain-arrow"><i class="fa fa-long-arrow-right"></i> ${state.prices.normalRelay}</span>`
             : '';
-          return `<span class="route-node ${r.wantTier}">${r.index + 1}.${escapeHtml(r.name)}</span>${arrow}`;
+          return `<span class="node-chip ${r.wantTier}">${r.index + 1}.${escapeHtml(r.name)}</span>${arrow}`;
         }).join('');
 
         body.innerHTML = `
-          <div class="route-chain"><span class="route-label">豪华主线</span>${mainChain}</div>
+          <div class="route-chain"><span class="chain-tag">豪华主线</span>${mainChain}</div>
           <div class="route-chain branch">
-            <span class="route-label">普通支线</span>
-            <span class="route-node anchor">${anchor.index + 1}.${escapeHtml(anchor.name)}(分枝起点)</span>
-            <span class="route-arrow"><i class="fa fa-code-fork"></i> ${state.prices.normalRelay}元</span>
+            <span class="chain-tag">普通支线</span>
+            <span class="node-chip anchor">${anchor.index + 1}.${escapeHtml(anchor.name)}</span>
+            <span class="chain-arrow"><i class="fa fa-code-fork"></i> ${state.prices.normalRelay}</span>
             ${branchNodes}
           </div>
         `;
       } else {
-        hint.textContent = calc.upgradeCount > 0 ? '红色箭头代表「普通→豪华」升舱棒' : '单链顺传路线';
+        hint.textContent = calc.upgradeCount > 0 ? '标红处触发普通升舱' : '单链依次传火';
         const chain = rows.map((r, i) => {
           let arrow = '';
           if (i < rows.length - 1) {
             const next = rows[i + 1];
             const trap = r.wantTier === 'normal' && next.wantTier === 'deluxe';
             arrow = trap
-              ? `<span class="route-arrow trap"><i class="fa fa-exclamation-circle"></i> 升舱${state.prices.upgradeAndSendDeluxe}元</span>`
-              : `<span class="route-arrow"><i class="fa fa-long-arrow-right"></i> ${relayPrice(next.wantTier)}元</span>`;
+              ? `<span class="chain-arrow trap"><i class="fa fa-exclamation-circle"></i> 升舱${state.prices.upgradeAndSendDeluxe}</span>`
+              : `<span class="chain-arrow"><i class="fa fa-long-arrow-right"></i> ${relayPrice(next.wantTier)}</span>`;
           }
-          return `<span class="route-node ${r.finalTier}">${i + 1}.${escapeHtml(r.name)}</span>${arrow}`;
+          return `<span class="node-chip ${r.finalTier}">${i + 1}.${escapeHtml(r.name)}</span>${arrow}`;
         }).join('');
         body.innerHTML = `<div class="route-chain">${chain}</div>`;
       }
     }
 
-    function renderMemberList(calc) {
+    function renderDetailList(calc) {
       const n = calc.rows.length;
-      const listEl = document.getElementById('memberList');
+      const listEl = document.getElementById('detailList');
+      document.getElementById('detailSubNote').textContent = n > 0 ? `游戏实付合计 ${formatTrimMoney(calc.totalSpent)} 元` : '';
+
       if (n === 0) {
-        listEl.innerHTML = '<div style="text-align:center; padding: 24px; color: var(--text-muted);">名单为空，请在上方加人或点「示例车队」。</div>';
+        listEl.innerHTML = '<div style="text-align:center; padding: 18px; font-size:13px; color: var(--ink-faint);">暂无明细</div>';
         return;
       }
 
       listEl.innerHTML = calc.rows.map((r, i) => {
         const tags = [
-          i === 0 ? '<span class="tag tag-first">第1棒</span>' : '',
-          r.isSponsor ? '<span class="tag tag-lead">垫付车头</span>' : '',
-          r.isBranchAnchor ? '<span class="tag tag-branch">分枝起点</span>' : '',
-          r.nextTargets.length === 0 && n > 1 ? '<span class="tag tag-first">队尾</span>' : '',
-          r.isUpgradeTrap ? '<span class="tag tag-upgrade">普通升舱拿豪华</span>' : ''
+          i === 0 ? '<span class="mini-tag">第1棒</span>' : '',
+          r.isSponsor ? '<span class="mini-tag lead">垫付车头</span>' : '',
+          r.isBranchAnchor ? '<span class="mini-tag branch">分枝起点</span>' : '',
+          r.isUpgradeTrap ? '<span class="mini-tag trap">升舱拿豪华</span>' : ''
         ].join('');
 
-        let detailHtml = '';
+        let actionHtml = '';
         if (n === 1) {
-          detailHtml = `仅 1 人：单买【${tierLabel(r.wantTier)}】实付 <strong>${r.gameCost} 元</strong>`;
+          actionHtml = `单买【${tierLabel(r.wantTier)}】实扣 ${r.gameCost} 元`;
         } else if (i === 0) {
-          const targetsDesc = r.nextTargets.map((t, idx) =>
+          const targets = r.nextTargets.map((t, idx) =>
             idx === 0
-              ? `买【<span class="hl-buy">${tierLabel(t.tier)}双人</span>】送 <strong>${escapeHtml(t.name)}</strong>（收 ${t.price} 元）`
-              : `分枝买【<span class="hl-buy">${tierLabel(t.tier)}副卡</span>】送 <strong>${escapeHtml(t.name)}</strong>（收 ${t.price} 元）`
+              ? `买<span class="buy">${tierLabel(t.tier)}双人</span>送 ${escapeHtml(t.name)}（收 ${t.price}）`
+              : `分枝买<span class="buy">${tierLabel(t.tier)}</span>送 ${escapeHtml(t.name)}（收 ${t.price}）`
           ).join(' + ');
-          detailHtml = `${targetsDesc}，游戏共扣 <strong>${r.gameCost} 元</strong>`;
+          actionHtml = `${targets} · 实扣 ${r.gameCost} 元`;
         } else if (r.nextTargets.length > 0) {
-          const targetsDesc = r.nextTargets.map(t => {
-            const act = r.isUpgradeTrap ? `升舱买【<span class="hl-buy">${tierLabel(t.tier)}</span>】` : `买【<span class="hl-buy">${tierLabel(t.tier)}副卡</span>】`;
-            return `${act}送 <strong>${escapeHtml(t.name)}</strong>（收 ${t.price} 元）`;
-          }).join(' + ');
-          detailHtml = `给 <span class="hl-pay">${escapeHtml(r.prevName)} 转 ${r.payPrev} 元</span> → ${targetsDesc}（游戏扣 ${r.gameCost} 元）`;
+          const targets = r.nextTargets.map(t =>
+            r.isUpgradeTrap
+              ? `升舱买<span class="buy">${tierLabel(t.tier)}</span>送 ${escapeHtml(t.name)}（扣 ${r.gameCost} / 收 ${t.price}）`
+              : `买<span class="buy">${tierLabel(t.tier)}</span>送 ${escapeHtml(t.name)}（收 ${t.price}）`
+          ).join(' + ');
+          actionHtml = `<span class="pay">给 ${escapeHtml(r.prevName)} 转 ${r.payPrev}</span> → ${targets}`;
         } else {
-          detailHtml = `给 <span class="hl-pay">${escapeHtml(r.prevName)} 转 ${r.payPrev} 元</span> → 队尾收卡完成`;
+          actionHtml = `<span class="pay">给 ${escapeHtml(r.prevName)} 转 ${r.payPrev}</span> → 队尾收卡`;
         }
 
         if (r.isSponsor && i !== 0) {
-          detailHtml += ` ｜ 另替第1棒垫 <strong>${formatTrimMoney(r.sponsorTransfer)} 元</strong>`;
+          actionHtml += ` · 另垫车头 ${formatTrimMoney(r.sponsorTransfer)} 元`;
         }
 
         const isRefund = r.settleDelta < -0.005;
-        const settleText = isRefund
-          ? `收回 ${formatMoney(Math.abs(r.settleDelta))} 元`
-          : `结束补 ${formatMoney(Math.max(0, r.settleDelta))} 元`;
+        const settleLabel = isRefund
+          ? `收回 ${formatTrimMoney(Math.abs(r.settleDelta))} 元`
+          : `补 ${formatTrimMoney(Math.max(0, r.settleDelta))} 元`;
 
         return `
-          <div class="member-row ${r.isUpgradeTrap ? 'is-upgrade' : ''}"
-               draggable="true"
-               ondragstart="handleDragStart(event, ${i})"
-               ondragover="handleDragOver(event, ${i})"
-               ondragleave="handleDragLeave(event)"
-               ondrop="handleDrop(event, ${i})"
-               ondragend="handleDragEnd()">
-            <div class="row-left">
-              <span class="drag-handle" title="拖拽调序"><i class="fa fa-bars"></i></span>
-              <span class="order-num">${i + 1}</span>
-              <div class="row-info">
-                <div class="row-header">
-                  <input class="name-edit" type="text" value="${escapeHtml(r.name)}" maxlength="24"
-                         onchange="renameMember(${i}, this.value)">
-                  <button type="button" class="tier-btn ${r.wantTier}" onclick="toggleTier(${i})" title="点击切换版本">
-                    要${tierLabel(r.wantTier)}
-                  </button>
-                  ${tags}
-                </div>
-                <div class="row-detail">${detailHtml}</div>
+          <div class="detail-row ${r.isUpgradeTrap ? 'is-trap' : ''}">
+            <div class="detail-main">
+              <div class="detail-name-line">
+                <span>${i + 1}. ${escapeHtml(r.name)}</span>
+                <span class="mini-tag">${tierLabel(r.wantTier)}</span>
+                ${tags}
               </div>
+              <div class="detail-action">${actionHtml}</div>
             </div>
-            <div class="row-right">
-              <div class="settle-pill ${isRefund ? 'refund' : ''}">
-                ${settleText}
-                <span class="settle-sub">最终实付 ${formatMoney(r.finalCost)} 元</span>
-              </div>
-              <div class="mini-ops">
-                <button type="button" class="mini-btn" onclick="moveMember(${i}, -1)" ${i === 0 ? 'disabled' : ''} title="上移">
-                  <i class="fa fa-arrow-up"></i>
-                </button>
-                <button type="button" class="mini-btn" onclick="moveMember(${i}, 1)" ${i === n - 1 ? 'disabled' : ''} title="下移">
-                  <i class="fa fa-arrow-down"></i>
-                </button>
-                <button type="button" class="mini-btn btn-danger" onclick="removeMember(${i})" title="删除">
-                  <i class="fa fa-trash-o"></i>
-                </button>
-              </div>
+            <div class="detail-settle ${isRefund ? 'refund' : ''}">
+              ${settleLabel}
+              <small>实付 ${formatTrimMoney(r.finalCost)} 元</small>
             </div>
           </div>
         `;
@@ -1899,8 +1817,8 @@
 
       const lines = [
         `【星布谷地·沐雪季 季卡传火（共 ${n} 人）】`,
-        `价格：普通单人${p.normalSingle}/双人${p.normalDual}(传火${p.normalRelay}) ｜ 豪华单人${p.deluxeSingle}/双人${p.deluxeDual}(传火${p.deluxeRelay})`,
-        `规则：豪华可分两支(40/70)，普通只能传普通（普通升舱送豪华扣${p.upgradeAndSendDeluxe}）`,
+        `官方价：普通单人${p.normalSingle}/双人${p.normalDual}(传火${p.normalRelay}) ｜ 豪华单人${p.deluxeSingle}/双人${p.deluxeDual}(传火${p.deluxeRelay})`,
+        `规则：豪华可分两支，普通一直普通（普通升舱送豪华扣${p.upgradeAndSendDeluxe}）`,
         ''
       ];
 
@@ -1911,8 +1829,7 @@
           lines.push(`豪华线：${mainChain}`);
           lines.push(`普通支线（由${rows[calc.branchAnchorIdx].name}分出）：${branchChain}`);
         } else {
-          const chain = rows.map(r => `${r.name}(${r.wantTier === 'deluxe' ? '豪' : '普'})`).join(' -> ');
-          lines.push(`顺序：${chain}`);
+          lines.push(`顺序：${rows.map(r => `${r.name}(${r.wantTier === 'deluxe' ? '豪' : '普'})`).join(' -> ')}`);
         }
       } else {
         rows.forEach((r, i) => {
@@ -1922,7 +1839,7 @@
             const tDesc = r.nextTargets.map(t => `${tierLabel(t.tier)}给${t.name}`).join('+');
             lines.push(`1. ${r.name}（${tierLabel(r.wantTier)}）：买${tDesc}`);
           } else if (r.nextTargets.length > 0) {
-            const tDesc = r.nextTargets.map(t => r.isUpgradeTrap ? `升舱买豪华(${r.gameCost})给${t.name}` : `买${tierLabel(t.tier)}给${t.name}`).join('+');
+            const tDesc = r.nextTargets.map(t => r.isUpgradeTrap ? `升舱(${r.gameCost})给${t.name}` : `买${tierLabel(t.tier)}给${t.name}`).join('+');
             lines.push(`${i + 1}. ${r.name}（${tierLabel(r.wantTier)}）：给${r.prevName}转${r.payPrev} -> ${tDesc}`);
           } else {
             lines.push(`${i + 1}. ${r.name}（${tierLabel(r.wantTier)}）：给${r.prevName}转${r.payPrev}（收尾）`);
@@ -1932,11 +1849,11 @@
 
       if (n > 1 && calc.transfers.length > 0) {
         lines.push('');
-        lines.push(`结束平摊（多垫共${formatTrimMoney(calc.totalExtra)}元，每人${formatTrimMoney(calc.perPersonExtra)}元）：`);
+        lines.push(`结束平摊（每人${formatTrimMoney(calc.perPersonExtra)}元）：`);
         calc.transfers.forEach(t => {
           lines.push(`- ${t.fromList.join('、')} -> 转给 ${t.to} ${formatTrimMoney(t.cents / 100)} 元`);
         });
-        lines.push(`最终人均实付：豪华 ${finalDeluxe} 元 ｜ 普通 ${finalNormal} 元`);
+        lines.push(`最终人均：豪华 ${finalDeluxe} 元 ｜ 普通 ${finalNormal} 元`);
       }
 
       return lines.join('\n');
@@ -2064,25 +1981,7 @@
       state.branchAnchorIndex = -1;
       saveState();
       render();
-      showToast('已按「豪华在前、普通在后」排好零损耗顺序');
-    }
-
-    function togglePriceSettings() {
-      document.getElementById('priceSettings').classList.toggle('open');
-    }
-
-    function updatePrices() {
-      state.prices = {
-        normalSingle: Math.max(0, Number(document.getElementById('cfgNormalSingle').value) || 0),
-        normalDual: Math.max(0, Number(document.getElementById('cfgNormalDual').value) || 0),
-        normalRelay: Math.max(0, Number(document.getElementById('cfgNormalRelay').value) || 0),
-        deluxeSingle: Math.max(0, Number(document.getElementById('cfgDeluxeSingle').value) || 0),
-        deluxeDual: Math.max(0, Number(document.getElementById('cfgDeluxeDual').value) || 0),
-        deluxeRelay: Math.max(0, Number(document.getElementById('cfgDeluxeRelay').value) || 0),
-        upgradeAndSendDeluxe: Math.max(0, Number(document.getElementById('cfgUpgradeCost').value) || 0)
-      };
-      saveState();
-      render();
+      showToast('已按「豪华在前、普通在后」排好');
     }
 
     function loadSampleTeam() {
@@ -2136,16 +2035,14 @@
 
     function handleDragEnd() {
       dragSourceIndex = null;
-      document.querySelectorAll('.member-row').forEach(el => {
+      document.querySelectorAll('.roster-item').forEach(el => {
         el.classList.remove('dragging', 'drag-over');
       });
     }
 
-    // Batch import
+    // Modals: Batch & Price
     function openBatchModal() {
-      const preview = state.members
-        .map((m, i) => `${i + 1}.${m.name}（${tierLabel(m.tier)}）`)
-        .join('\n');
+      const preview = state.members.map((m, i) => `${i + 1}.${m.name}（${tierLabel(m.tier)}）`).join('\n');
       document.getElementById('batchTextarea').value = preview;
       document.getElementById('batchModal').classList.add('open');
     }
@@ -2167,10 +2064,7 @@
           .replace(/\s*(豪华版|普通版|豪华|普通)\s*$/g, '')
           .trim();
         if (!name) continue;
-        parsed.push({
-          name: name.slice(0, 24),
-          tier: isDeluxe ? 'deluxe' : 'normal'
-        });
+        parsed.push({ name: name.slice(0, 24), tier: isDeluxe ? 'deluxe' : 'normal' });
       }
 
       if (parsed.length === 0) {
@@ -2187,10 +2081,50 @@
       showToast(`已导入 ${parsed.length} 位成员`);
     }
 
+    function openPriceModal() {
+      const p = state.prices;
+      document.getElementById('cfgNormalSingle').value = p.normalSingle;
+      document.getElementById('cfgNormalDual').value = p.normalDual;
+      document.getElementById('cfgNormalRelay').value = p.normalRelay;
+      document.getElementById('cfgDeluxeSingle').value = p.deluxeSingle;
+      document.getElementById('cfgDeluxeDual').value = p.deluxeDual;
+      document.getElementById('cfgDeluxeRelay').value = p.deluxeRelay;
+      document.getElementById('cfgUpgradeCost').value = p.upgradeAndSendDeluxe;
+      document.getElementById('priceModal').classList.add('open');
+    }
+
+    function closePriceModal() {
+      document.getElementById('priceModal').classList.remove('open');
+    }
+
+    function resetDefaultPrices() {
+      state.prices = { ...DEFAULT_PRICES };
+      saveState();
+      closePriceModal();
+      render();
+      showToast('已恢复官方默认单价');
+    }
+
+    function savePriceModal() {
+      state.prices = {
+        normalSingle: Math.max(0, Number(document.getElementById('cfgNormalSingle').value) || 0),
+        normalDual: Math.max(0, Number(document.getElementById('cfgNormalDual').value) || 0),
+        normalRelay: Math.max(0, Number(document.getElementById('cfgNormalRelay').value) || 0),
+        deluxeSingle: Math.max(0, Number(document.getElementById('cfgDeluxeSingle').value) || 0),
+        deluxeDual: Math.max(0, Number(document.getElementById('cfgDeluxeDual').value) || 0),
+        deluxeRelay: Math.max(0, Number(document.getElementById('cfgDeluxeRelay').value) || 0),
+        upgradeAndSendDeluxe: Math.max(0, Number(document.getElementById('cfgUpgradeCost').value) || 0)
+      };
+      saveState();
+      closePriceModal();
+      render();
+      showToast('单价设置已更新');
+    }
+
     function copyShareText() {
       const text = document.getElementById('shareTextPreview').value;
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => showToast('已复制群分享文案')).catch(() => fallbackCopy(text));
+        navigator.clipboard.writeText(text).then(() => showToast('已复制发群文案')).catch(() => fallbackCopy(text));
       } else {
         fallbackCopy(text);
       }
@@ -2205,9 +2139,9 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('已复制群分享文案');
+        showToast('已复制发群文案');
       } catch (e) {
-        showToast('复制失败，请手动全选文本框复制');
+        showToast('复制失败，请手动全选复制');
       }
       document.body.removeChild(ta);
     }
