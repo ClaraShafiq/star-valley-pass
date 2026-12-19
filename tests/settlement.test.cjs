@@ -31,6 +31,7 @@ const instrumented = withoutTrailingRender + '\n' + [
   `globalThis.${EXPORTS_KEY} = {`,
   '  calculateRelay,',
   '  computeOptimalTransfers,',
+  '  peelOppositePairs,',
   '  allocateSettlementCents,',
   '  buildShareText,',
   '  renderSummaryHero,',
@@ -106,6 +107,9 @@ const stats = {
   randomPlan: 0,
   negativeTotalExtra: 0,
   fallbackStates: 0,
+  peeledStates: 0,
+  exactViaPeelingStates: 0,
+  fallbackPeeledStates: 0,
   heuristicRandomGroups: 0,
   heuristicRandomImproved: 0,
   kDistribution: new Map()
@@ -132,8 +136,31 @@ function setPageState(input) {
   });
 }
 
+// 独立参考：按金额计数得到相反对数 P 与未配对余额的多重集（不依赖页面配对顺序）。
+function referencePeelShape(centsList) {
+  const pos = new Map();
+  const neg = new Map();
+  for (const c of centsList) {
+    if (c > 0) pos.set(c, (pos.get(c) || 0) + 1);
+    else if (c < 0) neg.set(-c, (neg.get(-c) || 0) + 1);
+  }
+  let pairs = 0;
+  const remainingCents = [];
+  const amounts = new Set([...pos.keys(), ...neg.keys()]);
+  for (const amt of amounts) {
+    const pc = pos.get(amt) || 0;
+    const nc = neg.get(amt) || 0;
+    const m = Math.min(pc, nc);
+    pairs += m;
+    for (let i = 0; i < pc - m; i++) remainingCents.push(amt);
+    for (let i = 0; i < nc - m; i++) remainingCents.push(-amt);
+  }
+  return { pairs, remainingCents };
+}
+
 // 独立参考实现：最大零和分组数 g，最少原始笔数 = k - g。
 // 与页面实现分开编写（递归记忆化 + Float64Array 余额求和），只依赖输入的分值数组。
+const referenceDpCache = new Map();
 function referenceMinRawTransfers(centsList) {
   const nonzero = centsList.filter(c => c !== 0);
   const k = nonzero.length;
@@ -141,6 +168,8 @@ function referenceMinRawTransfers(centsList) {
   let total = 0;
   for (const c of nonzero) total += c;
   if (total !== 0) throw new Error('reference DP: 输入余额合计不为 0');
+  const cacheKey = nonzero.slice().sort((a, b) => a - b).join(',');
+  if (referenceDpCache.has(cacheKey)) return referenceDpCache.get(cacheKey);
 
   const size = 1 << k;
   const sums = new Float64Array(size);
@@ -168,7 +197,9 @@ function referenceMinRawTransfers(centsList) {
   }
 
   const maxZeroSumGroups = solve(size - 1);
-  return k - maxZeroSumGroups;
+  const result = k - maxZeroSumGroups;
+  referenceDpCache.set(cacheKey, result);
+  return result;
 }
 
 function plain(value) {
@@ -190,6 +221,8 @@ function verifySettlement(input, options = {}) {
     assert.equal(calc.totalExtra, 0);
     assert.equal(calc.perPersonExtra, 0);
     assert.equal(calc.nonzeroCount, 0, '空队伍 nonzeroCount 应为 0');
+    assert.equal(calc.peeledPairs, 0, '空队伍 peeledPairs 应为 0');
+    assert.equal(calc.reducedCount, 0, '空队伍 reducedCount 应为 0');
     assert.equal(calc.fallback, false, '空队伍不应回退');
     assert.equal(calc.usedExact, true, '空队伍 usedExact 应为 true');
     assert.ok(Number.isInteger(calc.exactLimit), '空队伍 exactLimit 应为整数');
@@ -224,13 +257,25 @@ function verifySettlement(input, options = {}) {
   const k = centsList.filter(c => c !== 0).length;
   stats.kDistribution.set(k, (stats.kDistribution.get(k) || 0) + 1);
   assert.equal(calc.nonzeroCount, k, 'nonzeroCount 应等于非零差额人数');
+  const peelShape = referencePeelShape(centsList);
+  assert.equal(calc.peeledPairs, peelShape.pairs, `peeledPairs 应等于独立参考对数 P=${peelShape.pairs}`);
+  assert.equal(calc.reducedCount, k - 2 * calc.peeledPairs, 'reducedCount 应等于 k - 2*peeledPairs');
+  assert.ok(calc.reducedCount >= 0 && calc.reducedCount <= k, 'reducedCount 应在 0..k');
+  assert.equal(calc.peeledPairs * 2 + calc.reducedCount, k, '剥离对数与剩余人数应覆盖全部非零差额');
   assert.ok(
     Number.isInteger(calc.exactLimit) && calc.exactLimit >= 5 && calc.exactLimit <= 20,
     `exactLimit 应为 5..20 的整数，实际 ${calc.exactLimit}`
   );
-  assert.equal(calc.fallback, k > 0 && k > calc.exactLimit, 'fallback 应仅在 k>0 且超过上限时为真');
+  assert.equal(
+    calc.fallback,
+    calc.reducedCount > 0 && calc.reducedCount > calc.exactLimit,
+    'fallback 应仅在剥离后仍有剩余且 R > exactLimit 时为真'
+  );
   assert.equal(calc.usedExact, !calc.fallback, 'usedExact 应为 !fallback');
   if (calc.fallback) stats.fallbackStates += 1;
+  if (calc.peeledPairs > 0) stats.peeledStates += 1;
+  if (calc.usedExact && calc.peeledPairs > 0) stats.exactViaPeelingStates += 1;
+  if (calc.fallback && calc.peeledPairs > 0) stats.fallbackPeeledStates += 1;
 
   const transfers = calc.transfers;
   assert.ok(transfers && typeof transfers.length === 'number', 'transfers 应为数组');
@@ -254,11 +299,27 @@ function verifySettlement(input, options = {}) {
   }
 
   if (calc.usedExact) {
-    const expectedRaw = referenceMinRawTransfers(centsList);
-    assert.equal(rawCount, expectedRaw, `原始转账笔数应为精确最少 ${expectedRaw}（k=${k}, limit=${calc.exactLimit}）`);
+    // k≤20 直接对原始余额跑独立子集 DP；更大的 k 只可能靠剥离后剩余 ≤ 上限，
+    // 用「剥离对数 P + 剩余余额独立 DP」对拍（避免 2^21 级参考开销）。
+    const expectedRaw = k <= 20
+      ? referenceMinRawTransfers(centsList)
+      : peelShape.pairs + referenceMinRawTransfers(peelShape.remainingCents);
+    assert.equal(
+      rawCount,
+      expectedRaw,
+      `原始转账笔数应为精确最少 ${expectedRaw}（k=${k}, P=${calc.peeledPairs}, R=${calc.reducedCount}, limit=${calc.exactLimit}）`
+    );
   } else {
-    assert.ok(k > calc.exactLimit, '回退状态必须满足 k > exactLimit');
+    assert.ok(calc.reducedCount > 0 && calc.reducedCount > calc.exactLimit, '回退状态必须满足 R > 0 且 R > exactLimit');
     assert.ok(rawCount >= 1 && rawCount <= k - 1, `贪心原始笔数应在 1..k-1，实际 ${rawCount}（k=${k}）`);
+    assert.ok(
+      rawCount >= calc.peeledPairs + Math.ceil(calc.reducedCount / 2),
+      `回退原始笔数 ${rawCount} 应不少于 P + ceil(R/2)`
+    );
+    assert.ok(
+      rawCount <= calc.peeledPairs + calc.reducedCount - 1,
+      `回退原始笔数 ${rawCount} 应不超过 P + R - 1`
+    );
   }
 
   if (options.uniqueNames !== false) {
@@ -376,6 +437,58 @@ const ZERO_EXTRA_PRICES = {
   upgradeAndSendDeluxe: 70
 };
 
+// 真实 calculateRelay 状态夹具（自定义整数价格，均满足页面全部输入校验）：
+// 1) 剥离后精确：原始 k=8 > 上限 5，P=2 对，剩余 R=4 ≤ 5；
+const PEEL_EXACT_STATE = {
+  members: ['normal', 'deluxe', 'normal', 'normal', 'deluxe', 'normal', 'deluxe', 'normal']
+    .map((tier, i) => ({ name: `剥精${i + 1}`, tier })),
+  sponsorIndex: 0,
+  prices: {
+    normalSingle: 60,
+    normalDual: 143,
+    normalRelay: 68,
+    deluxeSingle: 96,
+    deluxeDual: 146,
+    deluxeRelay: 110,
+    upgradeAndSendDeluxe: 115
+  },
+  exactSettleLimit: 5
+};
+
+// 2) 剥离后仍回退：原始 k=9 > 上限 5，P=1 对，剩余 R=7 > 5；
+const PEEL_FALLBACK_STATE = {
+  members: ['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'deluxe']
+    .map((tier, i) => ({ name: `剥回${i + 1}`, tier })),
+  sponsorIndex: 8,
+  prices: {
+    normalSingle: 78,
+    normalDual: 76,
+    normalRelay: 28,
+    deluxeSingle: 158,
+    deluxeDual: 52,
+    deluxeRelay: 98,
+    upgradeAndSendDeluxe: 238
+  },
+  exactSettleLimit: 5
+};
+
+// 3) 默认上限 20 下的大队伍精确：原始 k=21 > 20，P=4 对，剩余 R=13 ≤ 20。
+const PEEL_BIG_EXACT_STATE = {
+  members: ['normal', 'deluxe', 'deluxe', 'deluxe', 'normal', 'normal', 'deluxe', 'normal', 'normal', 'deluxe', 'normal', 'normal', 'normal', 'normal', 'deluxe', 'deluxe', 'deluxe', 'normal', 'deluxe', 'deluxe', 'deluxe']
+    .map((tier, i) => ({ name: `剥大${i + 1}`, tier })),
+  sponsorIndex: 13,
+  prices: {
+    normalSingle: 116,
+    normalDual: 149,
+    normalRelay: 24,
+    deluxeSingle: 28,
+    deluxeDual: 117,
+    deluxeRelay: 143,
+    upgradeAndSendDeluxe: 236
+  },
+  exactSettleLimit: 20
+};
+
 // ---------------------------------------------------------------------------
 // 3. 用例
 // ---------------------------------------------------------------------------
@@ -388,6 +501,7 @@ function test(name, fn) {
 test('loader: 提取脚本通过语法检查，页面脚本在 VM 中可执行并导出接口', () => {
   assert.equal(typeof api.calculateRelay, 'function');
   assert.equal(typeof api.computeOptimalTransfers, 'function');
+  assert.equal(typeof api.peelOppositePairs, 'function');
   assert.equal(typeof api.allocateSettlementCents, 'function');
   assert.equal(typeof api.buildShareText, 'function');
   assert.equal(typeof api.getState, 'function');
@@ -529,6 +643,50 @@ test('展示合并：同 (to,cents) 的原始 pair 合并到同一个 fromList�
   assert.deepEqual(net, { A: 500, B: 500, C: -1000 });
 });
 
+test('peelOppositePairs：按原顺序一对一配对，重名/重复金额按对象引用，引用保持且输入不变', () => {
+  const items = [
+    { name: '同名', cents: 500 },
+    { name: '同名', cents: -500 },
+    { name: '甲', cents: -500 },
+    { name: '乙', cents: 500 },
+    { name: '丙', cents: -500 },
+    { name: '丁', cents: 300 },
+    { name: '戊', cents: -100 },
+    { name: '己', cents: 300 }
+  ];
+  const before = JSON.stringify(items);
+  const refsBefore = items.slice();
+  const first = api.peelOppositePairs(items);
+  assert.deepEqual(plain(first.pairs), [
+    { from: '同名', to: '同名', cents: 500 },
+    { from: '乙', to: '甲', cents: 500 }
+  ], '按正数原顺序配 bucket 中最早的未用负数；同金额配 min(正,负) 对');
+  assert.deepEqual(first.remaining.map(item => item.name), ['丙', '丁', '戊', '己'], '未配对项按原顺序保留');
+  assert.equal(first.remaining.length, 4);
+  assert.equal(first.remaining[0], items[4], 'remaining 应浅引用原 item 对象');
+  assert.equal(first.remaining[1], items[5]);
+  assert.equal(first.remaining[2], items[6]);
+  assert.equal(first.remaining[3], items[7]);
+  assert.equal(JSON.stringify(items), before, '不得修改传入的成员对象');
+  assert.equal(items.length, refsBefore.length, '不得增删传入数组元素');
+  items.forEach((item, i) => assert.equal(item, refsBefore[i], `输入数组第 ${i} 项引用不变`));
+  assert.notEqual(first.pairs[0], items[0], '配出对象应为新对象');
+
+  const second = api.peelOppositePairs(items);
+  assert.deepEqual(plain(second), plain(first), '相同输入重复调用结果应完全一致');
+
+  const noPairItems = [
+    { name: 'P', cents: 700 },
+    { name: 'N', cents: -500 },
+    { name: 'N2', cents: -200 }
+  ];
+  const noPair = api.peelOppositePairs(noPairItems);
+  assert.deepEqual(plain(noPair.pairs), []);
+  assert.equal(noPair.remaining.length, 3);
+  noPair.remaining.forEach((item, i) => assert.equal(item, noPairItems[i]));
+  assert.deepEqual(plain(api.peelOppositePairs([])), { pairs: [], remaining: [] });
+});
+
 test('精确边界 k=20：零和分组 DP 达到构造最优的 10 笔', () => {
   const specs = [
     { name: '零和A', cents: 50 },
@@ -553,7 +711,7 @@ test('精确边界 k=20：零和分组 DP 达到构造最优的 10 笔', () => {
   for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额`);
 });
 
-test('上限回退 k=21：超过 20 个非零余额走启发式，相反数配对后剩余贪心得到 19 笔（恰为精确最少）', () => {
+test('上限剥离精确 k=21：原始 k=21 超过默认上限 20，但先剥离 1 对后剩余 19 位走精确 DP，得到最优 19 笔', () => {
   // 10 个 +100（其中 零和A 与后面的 零和B=-100 可单独配成一组），
   // 其余 9 个 +100 与 10 个 -90 只能整组零和；把 零和B 放在收款人中间，
   // 使纯行序贪心直到最后一步才出现双方同时清零，故旧行序贪心固定产生 P+R-1 = 20 笔。
@@ -569,9 +727,10 @@ test('上限回退 k=21：超过 20 个非零余额走启发式，相反数配�
   const rows = specs.map(s => ({ name: s.name, settleDeltaCents: s.cents, settleDelta: s.cents / 100 }));
   const result = plain(api.computeOptimalTransfers(rows));
   const rawCount = result.reduce((s, t) => s + t.fromList.length, 0);
-  // 精确分组：{零和A(或任一 +100), 零和B} 一组，其余 19 人一组，最多 2 组 → 最少 21 - 2 = 19 笔。
-  // 新启发式先一对一配掉 +100/-100（1 笔），剩余 19 人任一顺序只能整组贪心 18 笔，合计 19 笔。
-  // 恰好达到最优仍按启发式处理、不宣称保证最少；fallback 标志由状态测试覆盖。
+  // 精确分组：{零和A(或任一 +100), 零和B} 一组，其余 18 人（9×+100 与 9×-90? 实为剩余 9 个 +100
+  // 与 10 个 -90 整组）一组，最多 2 组 → 最少 21 - 2 = 19 笔。新逻辑先精确剥离
+  // +100/-100 这 1 对（1 笔），剩余 19 位（9×+100 与 10×-90）R=19 ≤ 20 走精确 DP，
+  // 整组只能成 1 组产生 18 笔，合计 1 + 18 = 19 笔，严格最优且不再回退。
   assert.equal(rawCount, 19);
 
   const net = new Map(specs.map(s => [s.name, 0]));
@@ -596,6 +755,8 @@ test('k=0：全员额外支出相等（全为 0）时无差额、无转账', () 
   assert.equal(calc.transfers.length, 0);
   assert.equal(calc.nonzeroCount, 0);
   assert.equal(calc.exactLimit, 20);
+  assert.equal(calc.peeledPairs, 0);
+  assert.equal(calc.reducedCount, 0);
   assert.equal(calc.fallback, false);
   assert.equal(calc.usedExact, true);
 });
@@ -606,6 +767,8 @@ test('n=0 / n=1：空队列与单人两种版本都安全且无转账', () => {
   assert.deepEqual(plain(empty.transfers), []);
   assert.equal(empty.totalSpent, 0);
   assert.equal(empty.perPersonExtra, 0);
+  assert.equal(empty.peeledPairs, 0);
+  assert.equal(empty.reducedCount, 0);
 
   const soloDeluxe = verifySettlement({
     members: [{ name: '独行', tier: 'deluxe' }],
@@ -618,6 +781,8 @@ test('n=0 / n=1：空队列与单人两种版本都安全且无转账', () => {
   assert.equal(soloDeluxe.rows[0].settleDeltaCents, 0);
   assert.equal(soloDeluxe.rows[0].finalCost, 98);
   assert.equal(soloDeluxe.transfers.length, 0);
+  assert.equal(soloDeluxe.peeledPairs, 0);
+  assert.equal(soloDeluxe.reducedCount, 0);
 
   const soloNormal = verifySettlement({
     members: [{ name: '独行', tier: 'normal' }],
@@ -646,6 +811,10 @@ test('自定义价格：多垫为负时仍正确分配并由整数分驱动 fina
   assert.equal(calc.rows[0].finalCost, 50);
   assert.equal(calc.rows[1].finalCost, 50);
   assert.deepEqual(plain(calc.transfers), [{ fromList: ['甲'], to: '乙', cents: 2000 }]);
+  assert.equal(calc.peeledPairs, 1, '二人互为相反数应被精确剥离为 1 对');
+  assert.equal(calc.reducedCount, 0);
+  assert.equal(calc.fallback, false);
+  assert.equal(calc.usedExact, true);
 });
 
 test('自定义价格：含小数的价格也能得到整数分、零和、误差不足 1 分', () => {
@@ -844,7 +1013,7 @@ test('文案：群分享写明“平均每人…按分取整”，转账金额�
   assert.ok(!noTransferText.includes('结束平摊'));
 });
 
-test('阈值直调：k=6 且上限 5 时 computeOptimalTransfers 走启发式，借相反数配对得到 3 笔；默认/显式 20 仍精确 3 笔', () => {
+test('阈值直调：k=6 全部成对，上限 5 也先剥离 3 对精确得到 3 笔；默认/显式 20 同样 3 笔且不读页面上限', () => {
   const specs = [
     { name: 'A', cents: 300 },
     { name: 'B', cents: 200 },
@@ -877,21 +1046,81 @@ test('阈值直调：k=6 且上限 5 时 computeOptimalTransfers 走启发式，
   assert.equal(rawCountOf(exactExplicit), 3, '显式传 20 同样精确得到 3 笔');
   assert.deepEqual(pairsOf(exactExplicit), ['A->D:300', 'B->C:200', 'E->F:100']);
 
-  // 上限 5：k=6 超过阈值 → 启发式先一对一配掉 +300/-300、+200/-200、+100/-100，
-  // 全部成员配完即返回 3 笔（旧行序双指针贪心为 4 笔：A->C 200、A->D 100、B->D 200、E->F 100）。
-  const heuristic = plain(api.computeOptimalTransfers(rows, 5));
-  assert.deepEqual(heuristic, [
+  // 上限 5：原始 k=6 虽超过阈值，但先精确剥离 +300/-300、+200/-200、+100/-100 共 3 对，
+  // 剩余 R=0，直接返回 3 笔（P 笔即 k/2 下界），不再进入启发式。
+  const peeledExact = plain(api.computeOptimalTransfers(rows, 5));
+  assert.deepEqual(peeledExact, [
     { fromList: ['A'], to: 'D', cents: 300 },
     { fromList: ['B'], to: 'C', cents: 200 },
     { fromList: ['E'], to: 'F', cents: 100 }
   ]);
-  assert.equal(rawCountOf(heuristic), 3, '启发式借相反数配对得到 3 笔，不劣于旧行序基线的 4 笔');
-  assert.deepEqual(heuristic, plain(api.computeOptimalTransfers(rows, 5)), '相同输入重复调用结果应完全一致');
+  assert.equal(rawCountOf(peeledExact), 3, '剥离 3 对后精确得到 3 笔，不劣于旧行序基线的 4 笔');
+  assert.deepEqual(peeledExact, plain(api.computeOptimalTransfers(rows, 5)), '相同输入重复调用结果应完全一致');
 
-  for (const result of [exactDefault, exactExplicit, heuristic]) {
+  for (const result of [exactDefault, exactExplicit, peeledExact]) {
     const net = netOf(result);
     for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额应保持正确`);
   }
+});
+
+test('computeOptimalTransfers：先精确剥离相反数对，k≤上限 / k>上限但R≤上限 / k>22 大批量均严格最优', () => {
+  const rawCountOf = result => result.reduce((s, t) => s + t.fromList.length, 0);
+  const makeRows = centsList => centsList.map((cents, i) => ({
+    name: `C${i + 1}`,
+    settleDeltaCents: cents,
+    settleDelta: cents / 100
+  }));
+  const checkOptimal = (centsList, limit, expectedRaw) => {
+    const result = plain(api.computeOptimalTransfers(makeRows(centsList), limit));
+    const rawCount = rawCountOf(result);
+    assert.equal(rawCount, expectedRaw, `limit=${limit}: 原始笔数应为 ${expectedRaw}，实际 ${rawCount}`);
+    const net = new Map(centsList.map((_, i) => [`C${i + 1}`, 0]));
+    for (const t of result) {
+      for (const from of t.fromList) net.set(from, net.get(from) + t.cents);
+      net.set(t.to, net.get(t.to) - t.cents * t.fromList.length);
+    }
+    centsList.forEach((c, i) => assert.equal(net.get(`C${i + 1}`), c, `C${i + 1} 净额应正确`));
+    return result;
+  };
+
+  // 用例1（k=10 ≤ 默认上限20，P=3 对 + 残差4人）：与完整独立 DP 参考一致，最少 6 笔。
+  const mixed = [500, -500, 900, 500, -300, -500, 300, 400, -600, -700];
+  assert.equal(mixed.reduce((s, c) => s + c, 0), 0);
+  const mixedPeel = referencePeelShape(mixed);
+  assert.equal(mixedPeel.pairs, 3);
+  assert.equal(mixedPeel.remainingCents.length, 4);
+  const mixedFullRef = referenceMinRawTransfers(mixed);
+  assert.equal(mixedFullRef, 6);
+  checkOptimal(mixed, 20, mixedFullRef);
+
+  // 用例2（同一原始 k=10 但上限5 < k，P=3 剥离后 R=4 ≤ 5）：仍走精确分支，结果等于完整参考最优。
+  checkOptimal(mixed, 5, mixedFullRef);
+
+  // 用例3（k=14 ≤ 22，P=5 对 + 残差4人，上限5）：与完整独立 DP 参考一致，最少 8 笔。
+  const manyPairs = [500, -500, 500, -500, 300, -300, 200, -200, 100, -100, 900, 400, -600, -700];
+  assert.equal(manyPairs.reduce((s, c) => s + c, 0), 0);
+  const manyPeel = referencePeelShape(manyPairs);
+  assert.equal(manyPeel.pairs, 5);
+  assert.equal(manyPeel.remainingCents.length, 4);
+  const manyFullRef = referenceMinRawTransfers(manyPairs);
+  assert.equal(manyFullRef, 8);
+  checkOptimal(manyPairs, 5, manyFullRef);
+
+  // 用例4（k=24 > 22 且 > 默认上限20，P=6，剩余 R=12 ≤ 20）：剩余12人按精确 DP；
+  // 独立参考 = P + 剩余残差 DP（4 组 (+500,+700,-1200) 各 2 笔 → 6 + 8 = 14 笔）。
+  const bigPairs = [];
+  for (let i = 0; i < 6; i++) bigPairs.push(300, -300);
+  const residual12 = [];
+  for (let i = 0; i < 4; i++) residual12.push(500, 700, -1200);
+  const bigAll = bigPairs.concat(residual12);
+  assert.equal(bigAll.length, 24);
+  assert.equal(bigAll.reduce((s, c) => s + c, 0), 0);
+  const bigPeel = referencePeelShape(bigAll);
+  assert.equal(bigPeel.pairs, 6);
+  assert.equal(bigPeel.remainingCents.length, 12);
+  const bigResidualRef = referenceMinRawTransfers(bigPeel.remainingCents);
+  assert.equal(bigResidualRef, 8);
+  checkOptimal(bigAll, 20, bigPeel.pairs + bigResidualRef);
 });
 
 test('阈值状态：exactSettleLimit=5 时 NOTES 12 人回退启发式（仍 11 笔），恢复 20 后精确；k=0 与空队伍不回退', () => {
@@ -903,10 +1132,12 @@ test('阈值状态：exactSettleLimit=5 时 NOTES 12 人回退启发式（仍 11
   });
   assert.equal(fallbackCalc.nonzeroCount, 12);
   assert.equal(fallbackCalc.exactLimit, 5);
+  assert.equal(fallbackCalc.peeledPairs, 0, 'NOTES 样例无相反数对可剥离');
+  assert.equal(fallbackCalc.reducedCount, 12);
   assert.equal(fallbackCalc.fallback, true);
   assert.equal(fallbackCalc.usedExact, false);
   const fallbackRaw = fallbackCalc.transfers.reduce((s, t) => s + t.fromList.length, 0);
-  // 回退启发式取各候选里原始笔数较少者，此处恰好与精确同为 11 笔；笔数改善由 k=6 与 k=21 反例验证。
+  // 回退启发式取各候选里原始笔数较少者，此处恰好与精确同为 11 笔；笔数改善由 k=21 反例验证。
   assert.equal(fallbackRaw, 11);
 
   const exactCalc = verifySettlement({
@@ -917,6 +1148,8 @@ test('阈值状态：exactSettleLimit=5 时 NOTES 12 人回退启发式（仍 11
   });
   assert.equal(exactCalc.nonzeroCount, 12);
   assert.equal(exactCalc.exactLimit, 20);
+  assert.equal(exactCalc.peeledPairs, 0);
+  assert.equal(exactCalc.reducedCount, 12);
   assert.equal(exactCalc.fallback, false);
   assert.equal(exactCalc.usedExact, true);
   const exactRaw = exactCalc.transfers.reduce((s, t) => s + t.fromList.length, 0);
@@ -939,6 +1172,8 @@ test('阈值状态：exactSettleLimit=5 时 NOTES 12 人回退启发式（仍 11
   });
   assert.equal(zero.nonzeroCount, 0);
   assert.equal(zero.exactLimit, 5);
+  assert.equal(zero.peeledPairs, 0);
+  assert.equal(zero.reducedCount, 0);
   assert.equal(zero.fallback, false, 'k=0 不算 fallback');
   assert.equal(zero.usedExact, true);
   assert.equal(zero.transfers.length, 0);
@@ -946,20 +1181,76 @@ test('阈值状态：exactSettleLimit=5 时 NOTES 12 人回退启发式（仍 11
   const empty = verifySettlement({ members: [], exactSettleLimit: 5 });
   assert.equal(empty.nonzeroCount, 0);
   assert.equal(empty.exactLimit, 5);
+  assert.equal(empty.peeledPairs, 0);
+  assert.equal(empty.reducedCount, 0);
   assert.equal(empty.fallback, false);
   assert.equal(empty.usedExact, true);
 });
 
-test('阈值状态：calculateRelay 默认上限 20 下 k=21 非零时 fallback=true 且仍按整数分结清', () => {
+test('阈值状态：21 人全豪华无相反数对（P=0,R=21>20），默认上限 20 仍回退启发式且按整数分结清', () => {
   const members = Array.from({ length: 21 }, (_, i) => ({ name: `大队伍${i + 1}`, tier: 'deluxe' }));
   const calc = verifySettlement({ members, sponsorIndex: 0, prices: DEFAULT_PRICES, mode: 'settle' });
   assert.equal(calc.exactLimit, 20);
   assert.equal(calc.nonzeroCount, 21);
+  assert.equal(calc.peeledPairs, 0);
+  assert.equal(calc.reducedCount, 21);
   assert.equal(calc.fallback, true);
   assert.equal(calc.usedExact, false);
   // verifySettlement 已逐人重建净额并检查整数分、零和与原始笔数上界。
   const rawCount = calc.transfers.reduce((s, t) => s + t.fromList.length, 0);
-  assert.ok(rawCount >= 1 && rawCount <= 20, `启发式原始笔数应不超过 k-1=20，实际 ${rawCount}`);
+  assert.equal(rawCount, 20, '21 位全部向车头付款，启发式原始笔数 20');
+});
+
+test('真实 calculateRelay 状态：原始 k>上限但剥离后 R≤上限，fallback=false、usedExact=true 且笔数等于独立参考最优', () => {
+  // 小队伍（真实状态夹具 1）：k=8 > 上限5，P=2，R=4 ≤ 5。
+  const small = verifySettlement(PEEL_EXACT_STATE);
+  assert.equal(small.nonzeroCount, 8);
+  assert.equal(small.exactLimit, 5);
+  assert.equal(small.peeledPairs, 2);
+  assert.equal(small.reducedCount, 4);
+  assert.equal(small.fallback, false);
+  assert.equal(small.usedExact, true);
+  const smallCents = small.rows.map(r => r.settleDeltaCents);
+  assert.deepEqual(smallCents, [5550, -1850, -1850, 1850, -1850, 1850, -1850, -1850]);
+  const smallRaw = small.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  assert.equal(smallRaw, 5);
+  assert.equal(smallRaw, referenceMinRawTransfers(smallCents), '原始 8 人完整参考 DP 为 5 笔');
+
+  // 默认上限 20 的大队伍（真实状态夹具 3）：k=21 > 20，P=4，R=13 ≤ 20。
+  const big = verifySettlement(PEEL_BIG_EXACT_STATE);
+  assert.equal(big.nonzeroCount, 21);
+  assert.equal(big.exactLimit, 20);
+  assert.equal(big.peeledPairs, 4);
+  assert.equal(big.reducedCount, 13);
+  assert.equal(big.fallback, false);
+  assert.equal(big.usedExact, true);
+  const bigCents = big.rows.map(r => r.settleDeltaCents);
+  const bigShape = referencePeelShape(bigCents);
+  assert.equal(bigShape.pairs, 4);
+  assert.equal(bigShape.remainingCents.length, 13);
+  const bigRaw = big.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  const bigExpected = bigShape.pairs + referenceMinRawTransfers(bigShape.remainingCents);
+  assert.equal(bigRaw, bigExpected, '原始 21 人超过默认上限仍经剥离后精确达到最优');
+  assert.equal(bigRaw, 16);
+});
+
+test('真实 calculateRelay 状态：剥离后仍回退（P>0,R>上限），字段准确、整数分平衡、净额正确且可复现', () => {
+  const calc = verifySettlement(PEEL_FALLBACK_STATE);
+  assert.equal(calc.nonzeroCount, 9);
+  assert.equal(calc.exactLimit, 5);
+  assert.equal(calc.peeledPairs, 1);
+  assert.equal(calc.reducedCount, 7);
+  assert.equal(calc.fallback, true);
+  assert.equal(calc.usedExact, false);
+  assert.deepEqual(
+    calc.rows.map(r => r.settleDeltaCents),
+    [1000, 1000, 1000, 1000, 1000, 1000, 1000, -6000, -1000]
+  );
+  const rawCount = calc.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  assert.equal(rawCount, 7);
+  setPageState(PEEL_FALLBACK_STATE);
+  const again = plain(api.calculateRelay().transfers);
+  assert.deepEqual(plain(calc.transfers), again, '相同输入重复调用结果应完全一致');
 });
 
 test('分享文案：回退时在转账列表前标注启发式近似且不出现“最简”，精确与 k=0 不追加说明', () => {
@@ -974,8 +1265,11 @@ test('分享文案：回退时在转账列表前标注启发式近似且不出�
     const fbCalc = api.calculateRelay();
     assert.equal(fbCalc.fallback, true);
     const fbText = api.buildShareText(fbCalc);
-    const algorithmLine = '转账算法：非零差额 12 位超过精确求解上限 5 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。';
+    assert.equal(fbCalc.peeledPairs, 0);
+    assert.equal(fbCalc.reducedCount, 12);
+    const algorithmLine = '转账算法：剩余非零差额 12 位超过精确求解上限 5 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。';
     assert.ok(fbText.includes(algorithmLine), `${shareStyle}: 应含完整算法回退说明`);
+    assert.ok(!fbText.includes('已先精确剥离'), `${shareStyle}: P=0 时省略剥离说明`);
     assert.ok(fbText.includes('启发式近似'));
     assert.ok(fbText.includes('随机顺序贪心'));
     assert.ok(fbText.includes('相反数配对'));
@@ -1021,6 +1315,58 @@ test('分享文案：回退时在转账列表前标注启发式近似且不出�
   assert.ok(!zeroText.includes('转账算法：'));
   assert.ok(!zeroText.includes('启发式近似'));
   assert.ok(!zeroText.includes('随机顺序贪心'));
+});
+
+test('分享文案口径：剥离后仍回退写明 P/R/L 且位于转账前；剥离后精确与 R=0 不追加回退说明', () => {
+  for (const shareStyle of ['brief', 'detail']) {
+    setPageState({ ...PEEL_FALLBACK_STATE, shareStyle });
+    const calc = api.calculateRelay();
+    assert.equal(calc.fallback, true);
+    assert.equal(calc.nonzeroCount, 9);
+    assert.equal(calc.peeledPairs, 1);
+    assert.equal(calc.reducedCount, 7);
+    assert.equal(calc.exactLimit, 5);
+    const text = api.buildShareText(calc);
+    const algorithmLine = '转账算法：先精确剥离 1 对相反数；剩余非零差额 7 位超过精确求解上限 5 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。';
+    assert.ok(text.includes(algorithmLine), `${shareStyle}: 回退文案应含剥离对数、剩余人数与上限`);
+    assert.ok(!text.includes('最简'), `${shareStyle}: 回退文案不得出现“最简”`);
+    assert.ok(text.includes('启发式近似'));
+    assert.ok(text.includes('不保证最少笔数'));
+    const transferListStart = text.indexOf('- ');
+    const algorithmAt = text.indexOf(algorithmLine);
+    assert.ok(transferListStart > 0 && algorithmAt >= 0 && algorithmAt < transferListStart, '算法说明应位于转账列表之前');
+  }
+
+  for (const fixture of [PEEL_EXACT_STATE, PEEL_BIG_EXACT_STATE]) {
+    setPageState({ ...fixture, shareStyle: 'brief' });
+    const calc = api.calculateRelay();
+    assert.equal(calc.fallback, false);
+    assert.ok(calc.peeledPairs > 0);
+    const text = api.buildShareText(calc);
+    assert.ok(!text.includes('转账算法：'), '剥离后精确分支不追加回退算法说明');
+    assert.ok(!text.includes('已先精确剥离'), '分享文案不为精确分支追加剥离说明');
+    assert.ok(!text.includes('启发式近似'));
+    assert.ok(!text.includes('最简'));
+    assert.ok(text.includes('结束平摊'));
+  }
+
+  // 全部成对（R=0）的精确状态：同样不追加回退说明。
+  setPageState({
+    members: [{ name: '甲', tier: 'deluxe' }, { name: '乙', tier: 'deluxe' }],
+    sponsorIndex: 0,
+    prices: { ...DEFAULT_PRICES, deluxeSingle: 50, deluxeDual: 100, deluxeRelay: 70 },
+    shareStyle: 'brief',
+    exactSettleLimit: 5
+  });
+  const allPaired = api.calculateRelay();
+  assert.equal(allPaired.peeledPairs, 1);
+  assert.equal(allPaired.reducedCount, 0);
+  assert.equal(allPaired.fallback, false);
+  const allPairedText = api.buildShareText(allPaired);
+  assert.ok(!allPairedText.includes('转账算法：'));
+  assert.ok(!allPairedText.includes('已先精确剥离'));
+  assert.ok(!allPairedText.includes('启发式近似'));
+  assert.ok(!allPairedText.includes('最简'));
 });
 
 test('localStorage：旧状态缺字段回退 20，非法/越界/字符串/NaN 回退 20，合法 5/13/20 保留并随保存写回', () => {
@@ -1096,13 +1442,15 @@ test('结算区提示（DOM 桩）：fallback 切换标题/显示提示，恢复
   assert.ok(!el('transferBoxTitle').innerHTML.includes('贪心近似'));
   assert.equal(el('transferBoxTitle').classList.contains('fallback'), true);
   assert.equal(el('solverNotice').style.display, 'block');
-  assert.ok(el('solverNotice').innerHTML.includes('当前有 <strong>12</strong> 位成员存在非零差额'));
-  assert.ok(el('solverNotice').innerHTML.includes('超过精确求解上限 <strong>5</strong> 位'));
+  assert.equal(el('solverNotice').classList.contains('info'), false, '回退提示保持警示态，不带 info 类');
+  assert.ok(el('solverNotice').innerHTML.includes('原始有 <strong>12</strong> 位成员存在非零差额'));
+  assert.ok(!el('solverNotice').innerHTML.includes('已先精确剥离'), 'P=0 时省略剥离说明');
+  assert.ok(el('solverNotice').innerHTML.includes('剩余 <strong>12</strong> 位非零差额超过精确求解上限 <strong>5</strong> 位'));
   assert.ok(el('solverNotice').innerHTML.includes('已自动切换为<strong>图论启发式近似</strong>'));
   assert.ok(el('solverNotice').innerHTML.includes('随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者'));
   assert.ok(el('solverNotice').innerHTML.includes('账目仍按整数分结清'));
   assert.ok(el('solverNotice').innerHTML.includes('不保证最少笔数'));
-  assert.ok(el('solverNotice').innerHTML.includes('可在「设置」中调整上限'));
+  assert.ok(el('solverNotice').innerHTML.includes('严格最少请把剥离后的剩余非零差额降到 5 位以内（可在「设置」中调整上限）'));
   assert.ok(!el('solverNotice').innerHTML.includes('贪心近似算法'));
   assert.ok(el('transferList').innerHTML.includes('transfer-line'));
 
@@ -1120,6 +1468,7 @@ test('结算区提示（DOM 桩）：fallback 切换标题/显示提示，恢复
   assert.equal(el('transferBoxTitle').classList.contains('fallback'), false);
   assert.equal(el('solverNotice').style.display, 'none');
   assert.equal(el('solverNotice').innerHTML, '');
+  assert.equal(el('solverNotice').classList.contains('info'), false);
 
   // 先渲染一次回退状态，再清空，确认早返回分支确实复位。
   setPageState({
@@ -1137,6 +1486,7 @@ test('结算区提示（DOM 桩）：fallback 切换标题/显示提示，恢复
   assert.equal(el('transferBoxTitle').classList.contains('fallback'), false);
   assert.equal(el('solverNotice').style.display, 'none');
   assert.equal(el('solverNotice').innerHTML, '');
+  assert.equal(el('solverNotice').classList.contains('info'), false);
 
   // 单人无转账：同样隐藏并复位。
   setPageState({
@@ -1150,26 +1500,147 @@ test('结算区提示（DOM 桩）：fallback 切换标题/显示提示，恢复
   assert.ok(el('transferBoxTitle').innerHTML.includes('结束最简转账（照着转就好）'));
   assert.equal(el('solverNotice').style.display, 'none');
   assert.equal(el('solverNotice').innerHTML, '');
+  assert.equal(el('solverNotice').classList.contains('info'), false);
+});
+
+test('结算区提示（DOM 桩）：剥离后精确显示 info 信息态且标题仍“最简”，剥离后回退与 P=0 复位/清理 info 类', () => {
+  const el = id => documentStub.getElementById(id);
+
+  // 精确且剥离（P=2,R=4）：info 态，标题保持“最简”。
+  setPageState({ ...PEEL_EXACT_STATE, shareStyle: 'brief' });
+  const exactPeeled = api.calculateRelay();
+  assert.equal(exactPeeled.fallback, false);
+  assert.equal(exactPeeled.peeledPairs, 2);
+  assert.equal(exactPeeled.reducedCount, 4);
+  api.renderSummaryHero(exactPeeled);
+  assert.equal(el('transferBox').style.display, 'block');
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束最简转账（照着转就好）'));
+  assert.equal(el('transferBoxTitle').classList.contains('fallback'), false);
+  assert.equal(el('solverNotice').style.display, 'block');
+  assert.equal(el('solverNotice').classList.contains('info'), true);
+  assert.ok(el('solverNotice').innerHTML.includes('已先精确剥离 <strong>2</strong> 对相反数（每对 1 笔，共 2 笔），剩余 <strong>4</strong> 位用精确子集 DP 求最少转账笔数。'));
+  assert.ok(!el('solverNotice').innerHTML.includes('启发式'));
+  assert.ok(!el('solverNotice').innerHTML.includes('不保证'));
+  assert.ok(el('transferList').innerHTML.includes('transfer-line'));
+
+  // 精确且全部成对（P=1,R=0）：info 态，说明其余成员均已成对结清。
+  setPageState({
+    members: [{ name: '甲', tier: 'deluxe' }, { name: '乙', tier: 'deluxe' }],
+    sponsorIndex: 0,
+    prices: { ...DEFAULT_PRICES, deluxeSingle: 50, deluxeDual: 100, deluxeRelay: 70 },
+    shareStyle: 'brief',
+    exactSettleLimit: 5
+  });
+  const allPaired = api.calculateRelay();
+  assert.equal(allPaired.peeledPairs, 1);
+  assert.equal(allPaired.reducedCount, 0);
+  assert.equal(allPaired.fallback, false);
+  assert.equal(allPaired.usedExact, true);
+  api.renderSummaryHero(allPaired);
+  assert.equal(el('transferBox').style.display, 'block');
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束最简转账（照着转就好）'));
+  assert.equal(el('solverNotice').style.display, 'block');
+  assert.equal(el('solverNotice').classList.contains('info'), true);
+  assert.equal(
+    el('solverNotice').innerHTML,
+    '已先精确剥离 <strong>1</strong> 对相反数（每对 1 笔，共 1 笔），其余成员均已成对结清。'
+  );
+
+  // 剥离后仍回退（P=1,R=7>5）：警示态，无 info 类，同时写出原始 k、P、R、L。
+  setPageState({ ...PEEL_FALLBACK_STATE, shareStyle: 'brief' });
+  const fbPeeled = api.calculateRelay();
+  assert.equal(fbPeeled.fallback, true);
+  assert.equal(fbPeeled.nonzeroCount, 9);
+  api.renderSummaryHero(fbPeeled);
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束转账（启发式近似，不保证最少笔数）'));
+  assert.ok(!el('transferBoxTitle').innerHTML.includes('最简'));
+  assert.equal(el('transferBoxTitle').classList.contains('fallback'), true);
+  assert.equal(el('solverNotice').style.display, 'block');
+  assert.equal(el('solverNotice').classList.contains('info'), false, '从 info 态切到回退必须移除 info 类');
+  assert.ok(el('solverNotice').innerHTML.includes('原始有 <strong>9</strong> 位成员存在非零差额；已先精确剥离 <strong>1</strong> 对相反数（每对 1 笔，共 1 笔）；剩余 <strong>7</strong> 位非零差额超过精确求解上限 <strong>5</strong> 位'));
+  assert.ok(el('solverNotice').innerHTML.includes('因此已自动切换为<strong>图论启发式近似</strong>'));
+  assert.ok(el('solverNotice').innerHTML.includes('随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者'));
+  assert.ok(el('solverNotice').innerHTML.includes('账目仍按整数分结清'));
+  assert.ok(el('solverNotice').innerHTML.includes('不保证最少笔数'));
+  assert.ok(el('solverNotice').innerHTML.includes('可能比真正最少多几笔'));
+  assert.ok(el('solverNotice').innerHTML.includes('严格最少请把剥离后的剩余非零差额降到 5 位以内（可在「设置」中调整上限）'));
+  assert.ok(el('transferList').innerHTML.includes('transfer-line'));
+
+  // 精确 P=0（NOTES12 默认上限20）：隐藏并清理 info/文本。
+  setPageState({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    shareStyle: 'brief',
+    exactSettleLimit: 20
+  });
+  const exactNoPeel = api.calculateRelay();
+  assert.equal(exactNoPeel.peeledPairs, 0);
+  assert.equal(exactNoPeel.fallback, false);
+  api.renderSummaryHero(exactNoPeel);
+  assert.equal(el('solverNotice').style.display, 'none');
+  assert.equal(el('solverNotice').innerHTML, '');
+  assert.equal(el('solverNotice').classList.contains('info'), false);
+
+  // 先渲染 info 态，再空队伍：早返回隐藏并清理 info 类与文本。
+  setPageState({ ...PEEL_EXACT_STATE, shareStyle: 'brief' });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('solverNotice').classList.contains('info'), true);
+  setPageState({ members: [], exactSettleLimit: 5 });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('transferBox').style.display, 'none');
+  assert.equal(el('solverNotice').style.display, 'none');
+  assert.equal(el('solverNotice').innerHTML, '');
+  assert.equal(el('solverNotice').classList.contains('info'), false);
+
+  // 先渲染 info 态，再单人无转账：同样隐藏并清理 info 类与文本。
+  setPageState({ ...PEEL_EXACT_STATE, shareStyle: 'brief' });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('solverNotice').classList.contains('info'), true);
+  setPageState({
+    members: [{ name: '独行', tier: 'deluxe' }],
+    sponsorIndex: 0,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 5
+  });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('transferBox').style.display, 'none');
+  assert.equal(el('solverNotice').style.display, 'none');
+  assert.equal(el('solverNotice').innerHTML, '');
+  assert.equal(el('solverNotice').classList.contains('info'), false);
 });
 
 test('静态结构：设置输入、提示容器与文案锚点齐全，仍为单段内联脚本且无外部脚本依赖', () => {
   assert.ok(html.includes('id="cfgExactSettleLimit"'));
   assert.ok(/<input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1">/.test(html));
-  assert.ok(html.includes('精确求解人数上限（非零差额成员）'));
-  assert.ok(html.includes('默认 20；超过后自动改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者），账目仍结清，但不保证最少笔数；上限越高越慢。'));
+  assert.ok(html.includes('精确求解上限（剥离相反数对后的剩余非零人数）'));
+  assert.ok(html.includes('默认 20；先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。'));
+  assert.ok(html.includes('下方可同时调整结算的精确求解上限（按剥离相反数对后的剩余非零人数判断）。'));
   assert.ok(html.includes('<div id="solverNotice" class="solver-notice" style="display:none;"></div>'));
   assert.ok(html.includes('id="transferBoxTitle"'));
   assert.ok(html.includes('.transfer-box-title.fallback'));
   assert.ok(html.includes('.solver-notice'));
+  assert.ok(html.includes('.solver-notice.info'));
   assert.ok(html.includes('自定义单价与结算设置'));
   assert.ok(html.includes('单价 / 设置'));
   assert.ok(html.includes('>恢复默认<'));
   assert.ok(html.includes('结束转账（启发式近似，不保证最少笔数）'));
   assert.ok(html.includes('已自动切换为<strong>图论启发式近似</strong>'));
   assert.ok(html.includes('随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者'));
-  assert.ok(html.includes('转账算法：非零差额'));
+  assert.ok(html.includes('原始有 <strong>'));
+  assert.ok(html.includes('位成员存在非零差额；'));
+  assert.ok(html.includes('已先精确剥离 <strong>'));
+  assert.ok(html.includes('对相反数（每对 1 笔，共 '));
+  assert.ok(html.includes('位非零差额超过精确求解上限 <strong>'));
+  assert.ok(html.includes('剩余 <strong>'));
+  assert.ok(html.includes('位用精确子集 DP 求最少转账笔数。'));
+  assert.ok(html.includes('其余成员均已成对结清。'));
+  assert.ok(html.includes('转账算法：${peeledPart}剩余非零差额'));
+  assert.ok(html.includes('先精确剥离 ${calc.peeledPairs} 对相反数；'));
   assert.ok(html.includes('以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。'));
   assert.ok(!html.includes('贪心近似'), '页面旧文案“贪心近似”应全部替换为启发式表述');
+  assert.ok(!/Math\.random\s*\(/.test(extracted), '页面脚本不得引入 Math.random');
+  assert.ok(html.includes('function peelOppositePairs(items)'));
   assert.ok(html.includes("id=\"priceModal\""));
   assert.equal(scriptMatches.length, 1, '仍然只有一段内联脚本');
   assert.ok(!/<script[^>]+src=/i.test(html), '不引入外部脚本依赖');
@@ -1177,10 +1648,14 @@ test('静态结构：设置输入、提示容器与文案锚点齐全，仍为�
   // README 的结算说明与页面口径同步。
   assert.ok(readme.includes('图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者）'));
   assert.ok(readme.includes('不保证最少笔数'));
+  assert.ok(readme.includes('先精确剥离全部'));
+  assert.ok(readme.includes('不破坏最优性'));
+  assert.ok(readme.includes('再按剥离后剩余非零差额人数判断'));
+  assert.ok(readme.includes('并非所有大队伍都能精确'));
   assert.ok(!readme.includes('贪心近似'));
 });
 
-test('k=21 回退优于行序基线：前 6 人反例 + 后 15 人五组，原始笔数 13 < 14', () => {
+test('k=21 剥离 3 对后剩 15 位：上限 12 回退启发式仍 13 笔 < 行序基线 14；默认 20 走精确同为 13 笔', () => {
   const specs = [
     { name: 'A', cents: 300 },
     { name: 'B', cents: 200 },
@@ -1204,21 +1679,36 @@ test('k=21 回退优于行序基线：前 6 人反例 + 后 15 人五组，原�
   const baselineRaw = referenceRowOrderRawCount(centsList);
   assert.equal(baselineRaw, 14, '行序基线原始笔数应为 14');
 
-  const first = plain(api.computeOptimalTransfers(rows, 20));
-  const second = plain(api.computeOptimalTransfers(rows, 20));
+  // 前 6 人先剥离 3 对（300/200/100），剩余 15 人无相反数对，R=15。
+  const peeledRef = referencePeelShape(centsList);
+  assert.equal(peeledRef.pairs, 3);
+  assert.equal(peeledRef.remainingCents.length, 15);
+  // 独立参考：剥离 3 对 + 剩余 15 人独立 DP（五组 (+500,+700,-1200) 各 2 笔）= 13 笔。
+  assert.equal(peeledRef.pairs + referenceMinRawTransfers(peeledRef.remainingCents), 13);
+
+  // 上限 12 < R=15：回退启发式，前面剥离 3 对 + 剩余 15 人随机贪心找到 5 组各 2 笔 = 13 笔。
+  const first = plain(api.computeOptimalTransfers(rows, 12));
+  const second = plain(api.computeOptimalTransfers(rows, 12));
   const rawCount = first.reduce((s, t) => s + t.fromList.length, 0);
-  // 相反数配对把前 6 人压到 3 笔；剩余 15 人在 200 轮确定性随机顺序里找到 5 组各 2 笔的方案：
-  // 3 + 10 = 13 笔，严格少于基线 14 笔（13 也是该输入的最少笔数：3 个二人组 + 5 个三人组 → 21 - 8 = 13）。
-  assert.equal(rawCount, 13, `k=21 回退实际应得到 13 笔，实际 ${rawCount}`);
+  assert.equal(rawCount, 13, `k=21 上限 12 回退实际应得到 13 笔，实际 ${rawCount}`);
   assert.ok(rawCount <= 13 && rawCount < baselineRaw, '回退原始笔数应 ≤13 且严格优于行序基线 14 笔');
   assert.deepEqual(second, first, '相同输入重复调用结果应完全一致');
 
-  const net = new Map(specs.map(s => [s.name, 0]));
-  for (const t of first) {
-    for (const from of t.fromList) net.set(from, net.get(from) + t.cents);
-    net.set(t.to, net.get(t.to) - t.cents * t.fromList.length);
+  // 默认/显式上限 20 ≥ R=15：对剩余 15 人走精确 DP，总笔数同为最优 13 笔。
+  const exactFirst = plain(api.computeOptimalTransfers(rows, 20));
+  const exactSecond = plain(api.computeOptimalTransfers(rows, 20));
+  const exactRawCount = exactFirst.reduce((s, t) => s + t.fromList.length, 0);
+  assert.equal(exactRawCount, 13, `k=21 剥离后精确应得到最优 13 笔，实际 ${exactRawCount}`);
+  assert.deepEqual(exactSecond, exactFirst, '精确分支重复调用结果应完全一致');
+
+  for (const result of [first, exactFirst]) {
+    const net = new Map(specs.map(s => [s.name, 0]));
+    for (const t of result) {
+      for (const from of t.fromList) net.set(from, net.get(from) + t.cents);
+      net.set(t.to, net.get(t.to) - t.cents * t.fromList.length);
+    }
+    for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额应保持正确`);
   }
-  for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额应保持正确`);
 });
 
 test('回退不劣于基线且确定：20 组 k=21..30 固定种子随机零和余额，原始笔数 ≤ 行序基线，净额正确', () => {
@@ -1264,6 +1754,8 @@ test('回退结果独立校验：真实 21 人结算经 verifySettlement 复核�
   const members = Array.from({ length: 21 }, (_, i) => ({ name: `复核${i + 1}`, tier: 'deluxe' }));
   const calc = verifySettlement({ members, sponsorIndex: 0, prices: DEFAULT_PRICES, exactSettleLimit: 20 });
   assert.equal(calc.nonzeroCount, 21);
+  assert.equal(calc.peeledPairs, 0, '21 人全豪华余额只有 -2667 与 +133/+134，无相反数对');
+  assert.equal(calc.reducedCount, 21);
   assert.equal(calc.fallback, true);
   assert.equal(calc.usedExact, false);
   const centsList = calc.rows.map(r => r.settleDeltaCents);
@@ -1311,6 +1803,7 @@ if (failures.length > 0) {
   console.log(`- states checked: ${stats.statesChecked} (full default enumeration n=2..8: ${stats.enumeratedDefault}; random default: ${stats.randomDefault}; random custom: ${stats.randomCustom}; random plan: ${stats.randomPlan})`);
   console.log(`- negative totalExtra states: ${stats.negativeTotalExtra}`);
   console.log(`- fallback solver states: ${stats.fallbackStates}`);
+  console.log(`- states with peeled opposite pairs: ${stats.peeledStates} (exact after peeling: ${stats.exactViaPeelingStates}; fallback after peeling: ${stats.fallbackPeeledStates})`);
   console.log(`- heuristic random groups: ${stats.heuristicRandomGroups} (strictly better than row-order baseline: ${stats.heuristicRandomImproved})`);
   console.log(`- k distribution: ${kSummary}`);
   console.log(`- elapsed: ${elapsedMs} ms`);

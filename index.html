@@ -676,6 +676,16 @@
       font-weight: 800;
     }
 
+    .solver-notice.info {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+      border-left-color: var(--mint);
+    }
+
+    .solver-notice.info strong {
+      color: var(--mint);
+    }
+
     .transfer-line {
       display: flex;
       flex-wrap: wrap;
@@ -1182,7 +1192,7 @@
   <div class="modal-backdrop" id="priceModal" onclick="if(event.target === this) closePriceModal()">
     <div class="modal-card">
       <h3><i class="fa fa-sliders"></i> 自定义单价与结算设置</h3>
-      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改；下方可同时调整结算的精确求解人数上限。</p>
+      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改；下方可同时调整结算的精确求解上限（按剥离相反数对后的剩余非零人数判断）。</p>
       <div class="price-grid">
         <div class="opt-field">
           <label for="cfgNormalSingle">普通单人原价</label>
@@ -1214,9 +1224,9 @@
         <input type="number" id="cfgUpgradeCost" min="0" step="1">
       </div>
       <div class="opt-field" style="margin-top: 10px;">
-        <label for="cfgExactSettleLimit">精确求解人数上限（非零差额成员）</label>
+        <label for="cfgExactSettleLimit">精确求解上限（剥离相反数对后的剩余非零人数）</label>
         <input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1">
-        <small class="field-hint">默认 20；超过后自动改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者），账目仍结清，但不保证最少笔数；上限越高越慢。</small>
+        <small class="field-hint">默认 20；先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。</small>
       </div>
       <div class="modal-actions">
         <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复默认</button>
@@ -1240,7 +1250,7 @@
       upgradeAndSendDeluxe: 110
     };
 
-    // 精确求解人数上限（非零差额成员数）：超过后自动改用图论启发式近似（随机顺序贪心 + 相反数配对），不保证最少笔数。
+    // 精确求解上限（先精确剥离相反数对后，剩余非零差额成员数）：剩余超过上限才改用图论启发式近似。
     const DEFAULT_EXACT_SETTLE_LIMIT = 20;
     const MIN_EXACT_SETTLE_LIMIT = 5;
     const MAX_EXACT_SETTLE_LIMIT = 20;
@@ -1410,12 +1420,16 @@
       return cents;
     }
 
-    // k = 非零余额行数。k <= exactMaxK 时用零和子集 DP 精确求最大零和分组数 g，
-    // 最少原始笔数 = k - g（每个 m 人零和组用双指针产生 m - 1 笔）。
-    // k > exactMaxK 时 2^k 子集 DP 开销不可接受，按设定阈值回退为图论启发式近似：
-    // 以当前行序双指针贪心为基线，再取 200 轮确定性随机顺序贪心、以及“先一对一消除
-    // 相反数对、剩余成员再随机顺序贪心”两类候选中原始笔数更少者（平手保留更早候选）。
-    // 账目仍按整数分结清，但不保证最少笔数。
+    // k = 非零余额行数。先精确剥离全部 +c/-c 相反数对（P 对，每对 1 笔；ClearPairs
+    // 不破坏最优性），令剩余 R = k - 2P。阈值 exactMaxK 按 R 判断而非原始 k：
+    //   R = 0：P 笔即 k/2 的一般下界，直接返回；
+    //   0 < R <= exactMaxK：对剩余 R 人用零和子集 DP 精确求最大零和分组数 g，
+    //     最少原始笔数 = P + (R - g) = k - (P + g)；
+    //   R > exactMaxK：2^R 子集 DP 开销不可接受，对剩余成员回退为图论启发式近似：
+    //     以当前行序双指针贪心为基线，再取 200 轮确定性随机顺序贪心、以及“先一对一
+    //     消除相反数对、剩余成员再随机顺序贪心”两类候选中原始笔数更少者（平手保留
+    //     更早候选）。剩余成员已无可配的相反数对，启发式内的配对步骤为空操作。
+    // 无论精确还是回退，账目都按整数分结清；回退不保证最少笔数。
     const SETTLE_EXACT_MAX_K = MAX_EXACT_SETTLE_LIMIT;
     const HEURISTIC_RESTARTS = 200;
     const HEURISTIC_SEED = 0x9e3779b9;
@@ -1442,6 +1456,38 @@
         copy[j] = tmp;
       }
       return copy;
+    }
+
+    // 精确预处理（Pătcaş 2011 ClearPairs）：余额中每有一对 +c / -c，即可用 1 笔把
+    // 二人单独结清而不破坏最优性（存在最优解包含该零和组）。按金额分桶负数，按原
+    // 顺序扫描正数，一对一取尚未使用的负数；返回固定有序 pairs 与按原顺序保留的
+    // 未配对 items（浅引用；不修改传入数组与成员对象，不依赖随机）。
+    function peelOppositePairs(items) {
+      const negativeBuckets = new Map();
+      items.forEach(item => {
+        if (item.cents >= 0) return;
+        const amount = -item.cents;
+        let bucket = negativeBuckets.get(amount);
+        if (!bucket) {
+          bucket = { items: [], used: 0 };
+          negativeBuckets.set(amount, bucket);
+        }
+        bucket.items.push(item);
+      });
+      const pairs = [];
+      const matched = new Set();
+      items.forEach(item => {
+        if (item.cents <= 0) return;
+        const bucket = negativeBuckets.get(item.cents);
+        if (!bucket || bucket.used >= bucket.items.length) return;
+        const neg = bucket.items[bucket.used];
+        bucket.used += 1;
+        matched.add(item);
+        matched.add(neg);
+        pairs.push({ from: item.name, to: neg.name, cents: item.cents });
+      });
+      const remaining = items.filter(item => !matched.has(item));
+      return { pairs, remaining };
     }
 
     function computeOptimalTransfers(rows, exactMaxK = SETTLE_EXACT_MAX_K) {
@@ -1486,6 +1532,11 @@
       const k = active.length;
       if (k === 0) return [];
 
+      const peeled = peelOppositePairs(active);
+      const peeledPairs = peeled.pairs;
+      const remaining = peeled.remaining;
+      const reducedCount = remaining.length;
+
       // 组内双指针：items 的和必须为 0，每个 item 的 cents 非零。
       function twoPointerPairs(items) {
         const payers = items.filter(a => a.cents > 0).map(a => ({ name: a.name, cents: a.cents }));
@@ -1509,7 +1560,7 @@
         return pairs;
       }
 
-      // 图论启发式（k > exactLimit）：在多项式时间内取各候选里原始笔数较少者，
+      // 图论启发式（R > exactLimit）：在多项式时间内取各候选里原始笔数较少者，
       // 不保证最少笔数。候选与更新顺序固定：
       //   1) 当前行序双指针贪心作基线（平手保留更早候选，不劣于旧行序贪心）；
       //   2) HEURISTIC_RESTARTS 轮 Fisher-Yates 随机顺序 + 双指针贪心；
@@ -1561,13 +1612,15 @@
         return best;
       }
 
-      const rawPairs = [];
-      if (k > exactLimit) {
-        rawPairs.push(...heuristicZeroSumPairs(active));
+      const rawPairs = peeledPairs.slice();
+      if (reducedCount === 0) {
+        // 全部成员都已按相反数对一一抵消：P 笔即一般下界 k/2，无需 DP 或随机搜索。
+      } else if (reducedCount > exactLimit) {
+        rawPairs.push(...heuristicZeroSumPairs(remaining));
       } else {
-        const size = 1 << k;
+        const size = 1 << reducedCount;
         let maxAbsSum = 0;
-        active.forEach(a => { maxAbsSum += Math.abs(a.cents); });
+        remaining.forEach(a => { maxAbsSum += Math.abs(a.cents); });
         if (!Number.isSafeInteger(maxAbsSum)) {
           throw new Error('computeOptimalTransfers: 结算分值超出安全整数范围');
         }
@@ -1576,7 +1629,7 @@
         for (let mask = 1; mask < size; mask++) {
           const lsb = mask & -mask;
           const idx = 31 - Math.clz32(lsb);
-          sums[mask] = sums[mask ^ lsb] + active[idx].cents;
+          sums[mask] = sums[mask ^ lsb] + remaining[idx].cents;
           let best = 0;
           let bits = mask;
           while (bits) {
@@ -1613,7 +1666,7 @@
           if (chosenBit === 0) {
             throw new Error('computeOptimalTransfers: 无法重建零和分组');
           }
-          group.push(active[31 - Math.clz32(chosenBit)]);
+          group.push(remaining[31 - Math.clz32(chosenBit)]);
           mask ^= chosenBit;
           if (sums[mask] === 0) {
             rawPairs.push(...twoPointerPairs(group));
@@ -1621,7 +1674,9 @@
             groupCount += 1;
           }
         }
-        if (group.length !== 0 || groupCount !== maxGroups || rawPairs.length !== k - maxGroups) {
+        // 总组数 = 剥离的 P 对（每对一组）+ 剩余 DP 的 maxGroups；
+        // 原始笔数 = P + (R - maxGroups) = k - (P + maxGroups)。
+        if (group.length !== 0 || groupCount !== maxGroups || rawPairs.length !== k - (peeledPairs.length + maxGroups)) {
           throw new Error('computeOptimalTransfers: 零和分组重建结果不一致');
         }
       }
@@ -1650,6 +1705,8 @@
           transfers: [],
           nonzeroCount: 0,
           exactLimit,
+          peeledPairs: 0,
+          reducedCount: 0,
           fallback: false,
           usedExact: true,
           totalSpent: 0,
@@ -1805,17 +1862,23 @@
       });
 
       const transfers = computeOptimalTransfers(rows, exactLimit);
-      let nonzeroCount = 0;
+      const activeForPeel = [];
       rows.forEach(r => {
-        if (r.settleDeltaCents !== 0) nonzeroCount += 1;
+        if (r.settleDeltaCents !== 0) activeForPeel.push({ name: r.name, cents: r.settleDeltaCents });
       });
-      const fallback = nonzeroCount > 0 && nonzeroCount > exactLimit;
+      const peeledInfo = peelOppositePairs(activeForPeel);
+      const peeledPairs = peeledInfo.pairs.length;
+      const reducedCount = peeledInfo.remaining.length;
+      const nonzeroCount = activeForPeel.length;
+      const fallback = reducedCount > 0 && reducedCount > exactLimit;
 
       return {
         rows,
         transfers,
         nonzeroCount,
         exactLimit,
+        peeledPairs,
+        reducedCount,
         fallback,
         usedExact: !fallback,
         totalSpent,
@@ -1955,6 +2018,11 @@
       const transferList = document.getElementById('transferList');
       const exactTitleHtml = '<i class="fa fa-exchange"></i> 结束最简转账（照着转就好）';
       const fallbackTitleHtml = '<i class="fa fa-exchange"></i> 结束转账（启发式近似，不保证最少笔数）';
+      const resetSolverNotice = () => {
+        solverNotice.innerHTML = '';
+        solverNotice.style.display = 'none';
+        solverNotice.classList.remove('info');
+      };
 
       if (n === 0) {
         chip.className = 'status-chip warn';
@@ -1965,8 +2033,7 @@
         transferBox.style.display = 'none';
         transferBoxTitle.innerHTML = exactTitleHtml;
         transferBoxTitle.classList.remove('fallback');
-        solverNotice.innerHTML = '';
-        solverNotice.style.display = 'none';
+        resetSolverNotice();
         return;
       }
 
@@ -2016,20 +2083,31 @@
         transferBox.style.display = 'none';
         transferBoxTitle.innerHTML = exactTitleHtml;
         transferBoxTitle.classList.remove('fallback');
-        solverNotice.innerHTML = '';
-        solverNotice.style.display = 'none';
+        resetSolverNotice();
       } else {
         transferBox.style.display = 'block';
         if (calc.fallback) {
           transferBoxTitle.innerHTML = fallbackTitleHtml;
           transferBoxTitle.classList.add('fallback');
-          solverNotice.innerHTML = `当前有 <strong>${calc.nonzeroCount}</strong> 位成员存在非零差额，超过精确求解上限 <strong>${calc.exactLimit}</strong> 位；已自动切换为<strong>图论启发式近似</strong>：随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者；账目仍按整数分结清，但不保证最少笔数，可能比真正最少多几笔。严格最少请把非零差额成员降到 ${calc.exactLimit} 位以内（可在「设置」中调整上限）。`;
+          solverNotice.classList.remove('info');
+          const peeledSummary = calc.peeledPairs > 0
+            ? `已先精确剥离 <strong>${calc.peeledPairs}</strong> 对相反数（每对 1 笔，共 ${calc.peeledPairs} 笔）；`
+            : '';
+          solverNotice.innerHTML = `原始有 <strong>${calc.nonzeroCount}</strong> 位成员存在非零差额；${peeledSummary}剩余 <strong>${calc.reducedCount}</strong> 位非零差额超过精确求解上限 <strong>${calc.exactLimit}</strong> 位，因此已自动切换为<strong>图论启发式近似</strong>：随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者；账目仍按整数分结清，但不保证最少笔数，可能比真正最少多几笔。严格最少请把剥离后的剩余非零差额降到 ${calc.exactLimit} 位以内（可在「设置」中调整上限）。`;
           solverNotice.style.display = 'block';
         } else {
           transferBoxTitle.innerHTML = exactTitleHtml;
           transferBoxTitle.classList.remove('fallback');
-          solverNotice.innerHTML = '';
-          solverNotice.style.display = 'none';
+          if (calc.peeledPairs > 0) {
+            const remainderText = calc.reducedCount > 0
+              ? `剩余 <strong>${calc.reducedCount}</strong> 位用精确子集 DP 求最少转账笔数。`
+              : '其余成员均已成对结清。';
+            solverNotice.classList.add('info');
+            solverNotice.innerHTML = `已先精确剥离 <strong>${calc.peeledPairs}</strong> 对相反数（每对 1 笔，共 ${calc.peeledPairs} 笔），${remainderText}`;
+            solverNotice.style.display = 'block';
+          } else {
+            resetSolverNotice();
+          }
         }
         transferList.innerHTML = calc.transfers.map(t => `
           <div class="transfer-line">
@@ -2207,7 +2285,8 @@
         lines.push('');
         lines.push(`结束平摊（平均每人${formatTrimMoney(calc.perPersonExtra)}元，按分取整）：`);
         if (calc.fallback) {
-          lines.push(`转账算法：非零差额 ${calc.nonzeroCount} 位超过精确求解上限 ${calc.exactLimit} 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。`);
+          const peeledPart = calc.peeledPairs > 0 ? `先精确剥离 ${calc.peeledPairs} 对相反数；` : '';
+          lines.push(`转账算法：${peeledPart}剩余非零差额 ${calc.reducedCount} 位超过精确求解上限 ${calc.exactLimit} 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。`);
         }
         calc.transfers.forEach(t => {
           lines.push(`- ${t.fromList.join('、')} -> 转给 ${t.to} ${formatTrimMoney(t.cents / 100)} 元`);
