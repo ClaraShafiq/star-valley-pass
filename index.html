@@ -425,6 +425,14 @@
       margin-bottom: 3px;
     }
 
+    .field-hint {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
     /* Left Roster Queue */
     .roster-list {
       display: flex;
@@ -645,6 +653,27 @@
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .transfer-box-title.fallback {
+      color: #9a530b;
+    }
+
+    .solver-notice {
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-left: 3px solid var(--gold);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .solver-notice strong {
+      color: #9a530b;
+      font-weight: 800;
     }
 
     .transfer-line {
@@ -1068,7 +1097,7 @@
       <div class="left-footer-tools">
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           <button type="button" class="ui-btn" onclick="openBatchModal()"><i class="fa fa-list-ul"></i> 批量导入</button>
-          <button type="button" class="ui-btn" onclick="openPriceModal()"><i class="fa fa-sliders"></i> 单价</button>
+          <button type="button" class="ui-btn" onclick="openPriceModal()"><i class="fa fa-sliders"></i> 单价 / 设置</button>
         </div>
         <div style="display: flex; gap: 6px;">
           <button type="button" class="ui-btn" onclick="loadSampleTeam()">示例</button>
@@ -1095,7 +1124,8 @@
         <div class="kpi-strip" id="kpiStrip"></div>
 
         <div class="transfer-box" id="transferBox">
-          <div class="transfer-box-title"><i class="fa fa-exchange"></i> 结束最简转账（照着转就好）</div>
+          <div class="transfer-box-title" id="transferBoxTitle"><i class="fa fa-exchange"></i> 结束最简转账（照着转就好）</div>
+          <div id="solverNotice" class="solver-notice" style="display:none;"></div>
           <div id="transferList"></div>
         </div>
       </section>
@@ -1148,11 +1178,11 @@
     </div>
   </div>
 
-  <!-- 自定义单价弹窗 -->
+  <!-- 自定义单价与结算设置弹窗 -->
   <div class="modal-backdrop" id="priceModal" onclick="if(event.target === this) closePriceModal()">
     <div class="modal-card">
-      <h3><i class="fa fa-sliders"></i> 自定义季卡单价（元）</h3>
-      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改。</p>
+      <h3><i class="fa fa-sliders"></i> 自定义单价与结算设置</h3>
+      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改；下方可同时调整结算的精确求解人数上限。</p>
       <div class="price-grid">
         <div class="opt-field">
           <label for="cfgNormalSingle">普通单人原价</label>
@@ -1183,8 +1213,13 @@
         <label for="cfgUpgradeCost">普通升舱并送豪华实扣</label>
         <input type="number" id="cfgUpgradeCost" min="0" step="1">
       </div>
+      <div class="opt-field" style="margin-top: 10px;">
+        <label for="cfgExactSettleLimit">精确求解人数上限（非零差额成员）</label>
+        <input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1">
+        <small class="field-hint">默认 20；超过后自动改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者），账目仍结清，但不保证最少笔数；上限越高越慢。</small>
+      </div>
       <div class="modal-actions">
-        <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复官方价</button>
+        <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复默认</button>
         <button type="button" class="ui-btn gold" onclick="savePriceModal()">保存生效</button>
       </div>
     </div>
@@ -1205,6 +1240,20 @@
       upgradeAndSendDeluxe: 110
     };
 
+    // 精确求解人数上限（非零差额成员数）：超过后自动改用图论启发式近似（随机顺序贪心 + 相反数配对），不保证最少笔数。
+    const DEFAULT_EXACT_SETTLE_LIMIT = 20;
+    const MIN_EXACT_SETTLE_LIMIT = 5;
+    const MAX_EXACT_SETTLE_LIMIT = 20;
+
+    function normalizeExactSettleLimit(value) {
+      return typeof value === 'number'
+        && Number.isInteger(value)
+        && value >= MIN_EXACT_SETTLE_LIMIT
+        && value <= MAX_EXACT_SETTLE_LIMIT
+        ? value
+        : DEFAULT_EXACT_SETTLE_LIMIT;
+    }
+
     const SAMPLE_MEMBERS = [
       { name: '车头小星', tier: 'deluxe' },
       { name: '队友A', tier: 'deluxe' },
@@ -1220,6 +1269,7 @@
         mode: 'plan',
         shareStyle: 'brief',
         prices: { ...DEFAULT_PRICES },
+        exactSettleLimit: DEFAULT_EXACT_SETTLE_LIMIT,
         sponsorIndex: 0,
         branchAnchorIndex: -1,
         members: SAMPLE_MEMBERS.map(m => ({ ...m }))
@@ -1236,6 +1286,7 @@
               mode: parsed.mode === 'settle' ? 'settle' : 'plan',
               shareStyle: parsed.shareStyle === 'detail' ? 'detail' : 'brief',
               prices: { ...DEFAULT_PRICES, ...parsed.prices },
+              exactSettleLimit: normalizeExactSettleLimit(parsed.exactSettleLimit),
               sponsorIndex: Number.isInteger(parsed.sponsorIndex) ? parsed.sponsorIndex : 0,
               branchAnchorIndex: Number.isInteger(parsed.branchAnchorIndex) ? parsed.branchAnchorIndex : -1,
               members: parsed.members
@@ -1359,12 +1410,43 @@
       return cents;
     }
 
-    // k = 非零余额行数。k <= 20 时用零和子集 DP 精确求最大零和分组数 g，
+    // k = 非零余额行数。k <= exactMaxK 时用零和子集 DP 精确求最大零和分组数 g，
     // 最少原始笔数 = k - g（每个 m 人零和组用双指针产生 m - 1 笔）。
-    // k > 20 时 2^k 子集 DP 开销不可接受，回退为旧的双指针贪心（不保证最少笔数）。
-    const SETTLE_EXACT_MAX_K = 20;
+    // k > exactMaxK 时 2^k 子集 DP 开销不可接受，按设定阈值回退为图论启发式近似：
+    // 以当前行序双指针贪心为基线，再取 200 轮确定性随机顺序贪心、以及“先一对一消除
+    // 相反数对、剩余成员再随机顺序贪心”两类候选中原始笔数更少者（平手保留更早候选）。
+    // 账目仍按整数分结清，但不保证最少笔数。
+    const SETTLE_EXACT_MAX_K = MAX_EXACT_SETTLE_LIMIT;
+    const HEURISTIC_RESTARTS = 200;
+    const HEURISTIC_SEED = 0x9e3779b9;
 
-    function computeOptimalTransfers(rows) {
+    // 确定性 PRNG（mulberry32）：不使用 Math.random，保证相同输入每次得到同一方案。
+    function createHeuristicRng(seed) {
+      let state = seed >>> 0;
+      return function next() {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Fisher-Yates 洗牌：返回浅拷贝，不改动传入数组与成员对象。
+    function shuffleCopy(items, rng) {
+      const copy = items.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    function computeOptimalTransfers(rows, exactMaxK = SETTLE_EXACT_MAX_K) {
+      const rawLimit = Number.isFinite(exactMaxK) ? Math.floor(exactMaxK) : SETTLE_EXACT_MAX_K;
+      const exactLimit = Math.min(MAX_EXACT_SETTLE_LIMIT, Math.max(1, rawLimit));
       const active = [];
       let totalCents = 0;
       rows.forEach((r, index) => {
@@ -1427,9 +1509,61 @@
         return pairs;
       }
 
+      // 图论启发式（k > exactLimit）：在多项式时间内取各候选里原始笔数较少者，
+      // 不保证最少笔数。候选与更新顺序固定：
+      //   1) 当前行序双指针贪心作基线（平手保留更早候选，不劣于旧行序贪心）；
+      //   2) HEURISTIC_RESTARTS 轮 Fisher-Yates 随机顺序 + 双指针贪心；
+      //   3) 先按金额分桶一对一匹配 +c 与 -c（每个成员最多用一次），剩余成员
+      //      再跑 HEURISTIC_RESTARTS 轮随机顺序贪心，总笔数严格更少才替换。
+      // 笔数一律按原始 pair 数比较（合并同 (to,cents) 展示行之前）。
+      function heuristicZeroSumPairs(items) {
+        // 固定配对只依赖金额与行序，不依赖随机数：O(k) 分桶匹配全部相反数对。
+        const negativeBuckets = new Map();
+        items.forEach(item => {
+          if (item.cents >= 0) return;
+          const amount = -item.cents;
+          let bucket = negativeBuckets.get(amount);
+          if (!bucket) {
+            bucket = { items: [], used: 0 };
+            negativeBuckets.set(amount, bucket);
+          }
+          bucket.items.push(item);
+        });
+        const fixedPairs = [];
+        const usedPositives = new Set();
+        const usedNegatives = new Set();
+        items.forEach(item => {
+          if (item.cents <= 0) return;
+          const bucket = negativeBuckets.get(item.cents);
+          if (!bucket || bucket.used >= bucket.items.length) return;
+          const neg = bucket.items[bucket.used];
+          bucket.used += 1;
+          usedPositives.add(item);
+          usedNegatives.add(neg);
+          fixedPairs.push({ from: item.name, to: neg.name, cents: item.cents });
+        });
+        const remaining = items.filter(item => !usedPositives.has(item) && !usedNegatives.has(item));
+        // 全部一对一配完：k/2 笔已是一般下界，直接返回固定对。
+        if (remaining.length === 0) return fixedPairs;
+
+        const rng = createHeuristicRng(HEURISTIC_SEED);
+        let best = twoPointerPairs(items);
+        for (let round = 0; round < HEURISTIC_RESTARTS; round++) {
+          const candidate = twoPointerPairs(shuffleCopy(items, rng));
+          if (candidate.length < best.length) best = candidate;
+        }
+        for (let round = 0; round < HEURISTIC_RESTARTS; round++) {
+          const greedy = twoPointerPairs(shuffleCopy(remaining, rng));
+          if (fixedPairs.length + greedy.length < best.length) {
+            best = fixedPairs.concat(greedy);
+          }
+        }
+        return best;
+      }
+
       const rawPairs = [];
-      if (k > SETTLE_EXACT_MAX_K) {
-        rawPairs.push(...twoPointerPairs(active));
+      if (k > exactLimit) {
+        rawPairs.push(...heuristicZeroSumPairs(active));
       } else {
         const size = 1 << k;
         let maxAbsSum = 0;
@@ -1508,11 +1642,16 @@
       const members = state.members;
       const n = members.length;
       const p = state.prices;
+      const exactLimit = normalizeExactSettleLimit(state.exactSettleLimit);
 
       if (n === 0) {
         return {
           rows: [],
           transfers: [],
+          nonzeroCount: 0,
+          exactLimit,
+          fallback: false,
+          usedExact: true,
           totalSpent: 0,
           totalExtra: 0,
           perPersonExtra: 0,
@@ -1665,9 +1804,20 @@
         r.finalCost = (Math.round(r.netPaid * 100) + cents) / 100;
       });
 
+      const transfers = computeOptimalTransfers(rows, exactLimit);
+      let nonzeroCount = 0;
+      rows.forEach(r => {
+        if (r.settleDeltaCents !== 0) nonzeroCount += 1;
+      });
+      const fallback = nonzeroCount > 0 && nonzeroCount > exactLimit;
+
       return {
         rows,
-        transfers: computeOptimalTransfers(rows),
+        transfers,
+        nonzeroCount,
+        exactLimit,
+        fallback,
+        usedExact: !fallback,
         totalSpent,
         totalExtra,
         perPersonExtra,
@@ -1800,7 +1950,11 @@
       const actionBox = document.getElementById('headlineAction');
       const kpiStrip = document.getElementById('kpiStrip');
       const transferBox = document.getElementById('transferBox');
+      const transferBoxTitle = document.getElementById('transferBoxTitle');
+      const solverNotice = document.getElementById('solverNotice');
       const transferList = document.getElementById('transferList');
+      const exactTitleHtml = '<i class="fa fa-exchange"></i> 结束最简转账（照着转就好）';
+      const fallbackTitleHtml = '<i class="fa fa-exchange"></i> 结束转账（启发式近似，不保证最少笔数）';
 
       if (n === 0) {
         chip.className = 'status-chip warn';
@@ -1809,6 +1963,10 @@
         actionBox.innerHTML = '';
         kpiStrip.innerHTML = '';
         transferBox.style.display = 'none';
+        transferBoxTitle.innerHTML = exactTitleHtml;
+        transferBoxTitle.classList.remove('fallback');
+        solverNotice.innerHTML = '';
+        solverNotice.style.display = 'none';
         return;
       }
 
@@ -1856,8 +2014,23 @@
 
       if (n <= 1 || calc.transfers.length === 0) {
         transferBox.style.display = 'none';
+        transferBoxTitle.innerHTML = exactTitleHtml;
+        transferBoxTitle.classList.remove('fallback');
+        solverNotice.innerHTML = '';
+        solverNotice.style.display = 'none';
       } else {
         transferBox.style.display = 'block';
+        if (calc.fallback) {
+          transferBoxTitle.innerHTML = fallbackTitleHtml;
+          transferBoxTitle.classList.add('fallback');
+          solverNotice.innerHTML = `当前有 <strong>${calc.nonzeroCount}</strong> 位成员存在非零差额，超过精确求解上限 <strong>${calc.exactLimit}</strong> 位；已自动切换为<strong>图论启发式近似</strong>：随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者；账目仍按整数分结清，但不保证最少笔数，可能比真正最少多几笔。严格最少请把非零差额成员降到 ${calc.exactLimit} 位以内（可在「设置」中调整上限）。`;
+          solverNotice.style.display = 'block';
+        } else {
+          transferBoxTitle.innerHTML = exactTitleHtml;
+          transferBoxTitle.classList.remove('fallback');
+          solverNotice.innerHTML = '';
+          solverNotice.style.display = 'none';
+        }
         transferList.innerHTML = calc.transfers.map(t => `
           <div class="transfer-line">
             <span><strong>${t.fromList.map(escapeHtml).join('、')}</strong>（${t.fromList.length}人）→ 转给 <strong>${escapeHtml(t.to)}</strong></span>
@@ -2033,6 +2206,9 @@
       if (n > 1 && calc.transfers.length > 0) {
         lines.push('');
         lines.push(`结束平摊（平均每人${formatTrimMoney(calc.perPersonExtra)}元，按分取整）：`);
+        if (calc.fallback) {
+          lines.push(`转账算法：非零差额 ${calc.nonzeroCount} 位超过精确求解上限 ${calc.exactLimit} 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。`);
+        }
         calc.transfers.forEach(t => {
           lines.push(`- ${t.fromList.join('、')} -> 转给 ${t.to} ${formatTrimMoney(t.cents / 100)} 元`);
         });
@@ -2273,6 +2449,7 @@
       document.getElementById('cfgDeluxeDual').value = p.deluxeDual;
       document.getElementById('cfgDeluxeRelay').value = p.deluxeRelay;
       document.getElementById('cfgUpgradeCost').value = p.upgradeAndSendDeluxe;
+      document.getElementById('cfgExactSettleLimit').value = normalizeExactSettleLimit(state.exactSettleLimit);
       document.getElementById('priceModal').classList.add('open');
     }
 
@@ -2282,10 +2459,11 @@
 
     function resetDefaultPrices() {
       state.prices = { ...DEFAULT_PRICES };
+      state.exactSettleLimit = DEFAULT_EXACT_SETTLE_LIMIT;
       saveState();
       closePriceModal();
       render();
-      showToast('已恢复官方默认单价');
+      showToast('已恢复默认单价与结算设置');
     }
 
     function savePriceModal() {
@@ -2298,10 +2476,11 @@
         deluxeRelay: Math.max(0, Number(document.getElementById('cfgDeluxeRelay').value) || 0),
         upgradeAndSendDeluxe: Math.max(0, Number(document.getElementById('cfgUpgradeCost').value) || 0)
       };
+      state.exactSettleLimit = normalizeExactSettleLimit(Number(document.getElementById('cfgExactSettleLimit').value));
       saveState();
       closePriceModal();
       render();
-      showToast('单价设置已更新');
+      showToast(`设置已更新：精确求解上限 ${state.exactSettleLimit} 人`);
     }
 
     function copyShareText() {

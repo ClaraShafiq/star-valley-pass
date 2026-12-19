@@ -16,6 +16,7 @@ const HTML_PATH = path.join(REPO_ROOT, 'index.html');
 // ---------------------------------------------------------------------------
 
 const html = fs.readFileSync(HTML_PATH, 'utf8');
+const readme = fs.readFileSync(path.join(REPO_ROOT, 'README.md'), 'utf8');
 const scriptMatches = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)];
 assert.equal(scriptMatches.length, 1, 'index.html 应恰好包含一个内联 <script>');
 const extracted = scriptMatches[0][1];
@@ -32,18 +33,61 @@ const instrumented = withoutTrailingRender + '\n' + [
   '  computeOptimalTransfers,',
   '  allocateSettlementCents,',
   '  buildShareText,',
+  '  renderSummaryHero,',
+  '  normalizeExactSettleLimit,',
+  '  cloneSample,',
+  '  saveState,',
   '  getState: () => state,',
   '  setState: (next) => { state = next; },',
-  '  DEFAULT_PRICES',
+  '  DEFAULT_PRICES,',
+  '  DEFAULT_EXACT_SETTLE_LIMIT,',
+  '  MIN_EXACT_SETTLE_LIMIT,',
+  '  MAX_EXACT_SETTLE_LIMIT,',
+  '  SETTLE_EXACT_MAX_K',
   '};',
   ''
 ].join('\n');
+
+// 最小 DOM 桩：只服务 renderSummaryHero 的标题/提示/转账列表断言，不引入 jsdom。
+function makeStubElement() {
+  const classes = new Set();
+  return {
+    style: {},
+    innerHTML: '',
+    textContent: '',
+    className: '',
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      toggle(name, force) {
+        if (force === undefined) {
+          if (classes.has(name)) classes.delete(name);
+          else classes.add(name);
+        } else if (force) {
+          classes.add(name);
+        } else {
+          classes.delete(name);
+        }
+      },
+      contains(name) { return classes.has(name); }
+    }
+  };
+}
+
+const domElements = new Map();
+const documentStub = {
+  getElementById(id) {
+    if (!domElements.has(id)) domElements.set(id, makeStubElement());
+    return domElements.get(id);
+  }
+};
 
 const context = vm.createContext({
   localStorage: {
     getItem() { return null; },
     setItem() {}
   },
+  document: documentStub,
   console
 });
 new vm.Script(instrumented, { filename: 'index.html#settlement-instrumented' }).runInContext(context);
@@ -61,6 +105,9 @@ const stats = {
   randomCustom: 0,
   randomPlan: 0,
   negativeTotalExtra: 0,
+  fallbackStates: 0,
+  heuristicRandomGroups: 0,
+  heuristicRandomImproved: 0,
   kDistribution: new Map()
 };
 
@@ -71,7 +118,8 @@ function setPageState(input) {
     prices = DEFAULT_PRICES,
     mode = 'settle',
     shareStyle = 'brief',
-    branchAnchorIndex = -1
+    branchAnchorIndex = -1,
+    exactSettleLimit = 20
   } = input;
   api.setState({
     mode,
@@ -79,6 +127,7 @@ function setPageState(input) {
     prices: { ...prices },
     sponsorIndex,
     branchAnchorIndex,
+    exactSettleLimit,
     members: members.map(m => ({ name: m.name, tier: m.tier }))
   });
 }
@@ -140,6 +189,10 @@ function verifySettlement(input, options = {}) {
     assert.equal(calc.totalSpent, 0);
     assert.equal(calc.totalExtra, 0);
     assert.equal(calc.perPersonExtra, 0);
+    assert.equal(calc.nonzeroCount, 0, '空队伍 nonzeroCount 应为 0');
+    assert.equal(calc.fallback, false, '空队伍不应回退');
+    assert.equal(calc.usedExact, true, '空队伍 usedExact 应为 true');
+    assert.ok(Number.isInteger(calc.exactLimit), '空队伍 exactLimit 应为整数');
     return calc;
   }
 
@@ -170,6 +223,14 @@ function verifySettlement(input, options = {}) {
 
   const k = centsList.filter(c => c !== 0).length;
   stats.kDistribution.set(k, (stats.kDistribution.get(k) || 0) + 1);
+  assert.equal(calc.nonzeroCount, k, 'nonzeroCount 应等于非零差额人数');
+  assert.ok(
+    Number.isInteger(calc.exactLimit) && calc.exactLimit >= 5 && calc.exactLimit <= 20,
+    `exactLimit 应为 5..20 的整数，实际 ${calc.exactLimit}`
+  );
+  assert.equal(calc.fallback, k > 0 && k > calc.exactLimit, 'fallback 应仅在 k>0 且超过上限时为真');
+  assert.equal(calc.usedExact, !calc.fallback, 'usedExact 应为 !fallback');
+  if (calc.fallback) stats.fallbackStates += 1;
 
   const transfers = calc.transfers;
   assert.ok(transfers && typeof transfers.length === 'number', 'transfers 应为数组');
@@ -192,9 +253,12 @@ function verifySettlement(input, options = {}) {
     assert.ok(rawCount >= 1, '有差额时应有转账');
   }
 
-  if (k <= 20) {
+  if (calc.usedExact) {
     const expectedRaw = referenceMinRawTransfers(centsList);
-    assert.equal(rawCount, expectedRaw, `原始转账笔数应为精确最少 ${expectedRaw}（k=${k}）`);
+    assert.equal(rawCount, expectedRaw, `原始转账笔数应为精确最少 ${expectedRaw}（k=${k}, limit=${calc.exactLimit}）`);
+  } else {
+    assert.ok(k > calc.exactLimit, '回退状态必须满足 k > exactLimit');
+    assert.ok(rawCount >= 1 && rawCount <= k - 1, `贪心原始笔数应在 1..k-1，实际 ${rawCount}（k=${k}）`);
   }
 
   if (options.uniqueNames !== false) {
@@ -234,6 +298,61 @@ function makeRng(seed) {
 
 function randInt(rng, min, max) {
   return min + Math.floor(rng() * (max - min + 1));
+}
+
+// 独立参考实现：当前行序下的双指针贪心原始笔数（只用于验证“新启发式不劣于行序基线”）。
+function referenceRowOrderRawCount(centsList) {
+  const payers = centsList.filter(c => c > 0);
+  const receivers = centsList.filter(c => c < 0).map(c => -c);
+  let pi = 0;
+  let ri = 0;
+  let payLeft = pi < payers.length ? payers[pi] : 0;
+  let recvLeft = ri < receivers.length ? receivers[ri] : 0;
+  let pairs = 0;
+  while (pi < payers.length && ri < receivers.length) {
+    const amt = Math.min(payLeft, recvLeft);
+    pairs += 1;
+    payLeft -= amt;
+    recvLeft -= amt;
+    if (payLeft === 0) {
+      pi += 1;
+      if (pi < payers.length) payLeft = payers[pi];
+    }
+    if (recvLeft === 0) {
+      ri += 1;
+      if (ri < receivers.length) recvLeft = receivers[ri];
+    }
+  }
+  if (pi !== payers.length || ri !== receivers.length) {
+    throw new Error('referenceRowOrderRawCount: 行序基线参考实现未配平');
+  }
+  return pairs;
+}
+
+// 固定种子生成 k 个非零整数分余额：合计为 0，且正负都有。
+function randomZeroSumCents(rng, k) {
+  if (k < 4) throw new Error('randomZeroSumCents 需要 k >= 4');
+  for (;;) {
+    const cents = [];
+    let sum = 0;
+    for (let i = 0; i < k - 1; i++) {
+      let c = randInt(rng, 1, 5000);
+      if (rng() < 0.5) c = -c;
+      cents.push(c);
+      sum += c;
+    }
+    const last = -sum;
+    if (last === 0) continue;
+    cents.push(last);
+    if (!cents.some(c => c > 0) || !cents.some(c => c < 0)) continue;
+    for (let i = k - 1; i > 0; i--) {
+      const j = randInt(rng, 0, i);
+      const tmp = cents[i];
+      cents[i] = cents[j];
+      cents[j] = tmp;
+    }
+    return cents;
+  }
 }
 
 function makeRandomMembers(rng, n, prefix) {
@@ -280,8 +399,17 @@ test('loader: 提取脚本通过语法检查，页面脚本在 VM 中可执行�
   assert.equal(DEFAULT_PRICES.deluxeDual, 168);
   assert.equal(DEFAULT_PRICES.deluxeRelay, 70);
   assert.equal(DEFAULT_PRICES.upgradeAndSendDeluxe, 110);
+  assert.equal(api.DEFAULT_EXACT_SETTLE_LIMIT, 20);
+  assert.equal(api.MIN_EXACT_SETTLE_LIMIT, 5);
+  assert.equal(api.MAX_EXACT_SETTLE_LIMIT, 20);
+  assert.equal(api.SETTLE_EXACT_MAX_K, 20);
+  assert.equal(typeof api.normalizeExactSettleLimit, 'function');
+  assert.equal(typeof api.renderSummaryHero, 'function');
+  assert.equal(typeof api.cloneSample, 'function');
+  assert.equal(typeof api.saveState, 'function');
   // 初始样例状态可正常读取（localStorage 为空时回退到示例车队）
   assert.equal(api.getState().members.length, 4);
+  assert.equal(api.getState().exactSettleLimit, 20);
 });
 
 test('allocateSettlementCents: 最大余数、负数向下取整、稳定破平手', () => {
@@ -425,10 +553,10 @@ test('精确边界 k=20：零和分组 DP 达到构造最优的 10 笔', () => {
   for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额`);
 });
 
-test('上限回退 k=21：超过 20 个非零余额回退贪心，产生 20 笔（精确本可为 19）', () => {
+test('上限回退 k=21：超过 20 个非零余额走启发式，相反数配对后剩余贪心得到 19 笔（恰为精确最少）', () => {
   // 10 个 +100（其中 零和A 与后面的 零和B=-100 可单独配成一组），
   // 其余 9 个 +100 与 10 个 -90 只能整组零和；把 零和B 放在收款人中间，
-  // 使贪心过程中直到最后一步才出现双方同时清零，故贪心固定产生 P+R-1 = 20 笔。
+  // 使纯行序贪心直到最后一步才出现双方同时清零，故旧行序贪心固定产生 P+R-1 = 20 笔。
   const specs = [
     { name: '零和A', cents: 100 }
   ];
@@ -442,8 +570,9 @@ test('上限回退 k=21：超过 20 个非零余额回退贪心，产生 20 笔�
   const result = plain(api.computeOptimalTransfers(rows));
   const rawCount = result.reduce((s, t) => s + t.fromList.length, 0);
   // 精确分组：{零和A(或任一 +100), 零和B} 一组，其余 19 人一组，最多 2 组 → 最少 21 - 2 = 19 笔。
-  // 回退贪心没有拆出这 2 组，返回 20 笔；以下断言同时固定“已进入回退分支”的上界行为。
-  assert.equal(rawCount, 20);
+  // 新启发式先一对一配掉 +100/-100（1 笔），剩余 19 人任一顺序只能整组贪心 18 笔，合计 19 笔。
+  // 恰好达到最优仍按启发式处理、不宣称保证最少；fallback 标志由状态测试覆盖。
+  assert.equal(rawCount, 19);
 
   const net = new Map(specs.map(s => [s.name, 0]));
   for (const t of result) {
@@ -465,6 +594,10 @@ test('k=0：全员额外支出相等（全为 0）时无差额、无转账', () 
   assert.equal(calc.totalExtra, 0);
   assert.equal(calc.perPersonExtra, 0);
   assert.equal(calc.transfers.length, 0);
+  assert.equal(calc.nonzeroCount, 0);
+  assert.equal(calc.exactLimit, 20);
+  assert.equal(calc.fallback, false);
+  assert.equal(calc.usedExact, true);
 });
 
 test('n=0 / n=1：空队列与单人两种版本都安全且无转账', () => {
@@ -711,6 +844,438 @@ test('文案：群分享写明“平均每人…按分取整”，转账金额�
   assert.ok(!noTransferText.includes('结束平摊'));
 });
 
+test('阈值直调：k=6 且上限 5 时 computeOptimalTransfers 走启发式，借相反数配对得到 3 笔；默认/显式 20 仍精确 3 笔', () => {
+  const specs = [
+    { name: 'A', cents: 300 },
+    { name: 'B', cents: 200 },
+    { name: 'C', cents: -200 },
+    { name: 'D', cents: -300 },
+    { name: 'E', cents: 100 },
+    { name: 'F', cents: -100 }
+  ];
+  const rows = specs.map(s => ({ name: s.name, settleDeltaCents: s.cents, settleDelta: s.cents / 100 }));
+  const rawCountOf = result => result.reduce((s, t) => s + t.fromList.length, 0);
+  const pairsOf = result => result
+    .flatMap(t => t.fromList.map(from => `${from}->${t.to}:${t.cents}`))
+    .sort();
+  const netOf = result => {
+    const net = new Map(specs.map(s => [s.name, 0]));
+    for (const t of result) {
+      for (const from of t.fromList) net.set(from, net.get(from) + t.cents);
+      net.set(t.to, net.get(t.to) - t.cents * t.fromList.length);
+    }
+    return net;
+  };
+
+  // 即使页面状态里的上限是 5，不传第二个参数时仍按默认 20 精确求解。
+  api.setState({ ...api.getState(), exactSettleLimit: 5 });
+  const exactDefault = plain(api.computeOptimalTransfers(rows));
+  assert.equal(rawCountOf(exactDefault), 3, '默认上限 20 下 k=6 应精确得到 3 笔');
+  assert.deepEqual(pairsOf(exactDefault), ['A->D:300', 'B->C:200', 'E->F:100']);
+
+  const exactExplicit = plain(api.computeOptimalTransfers(rows, 20));
+  assert.equal(rawCountOf(exactExplicit), 3, '显式传 20 同样精确得到 3 笔');
+  assert.deepEqual(pairsOf(exactExplicit), ['A->D:300', 'B->C:200', 'E->F:100']);
+
+  // 上限 5：k=6 超过阈值 → 启发式先一对一配掉 +300/-300、+200/-200、+100/-100，
+  // 全部成员配完即返回 3 笔（旧行序双指针贪心为 4 笔：A->C 200、A->D 100、B->D 200、E->F 100）。
+  const heuristic = plain(api.computeOptimalTransfers(rows, 5));
+  assert.deepEqual(heuristic, [
+    { fromList: ['A'], to: 'D', cents: 300 },
+    { fromList: ['B'], to: 'C', cents: 200 },
+    { fromList: ['E'], to: 'F', cents: 100 }
+  ]);
+  assert.equal(rawCountOf(heuristic), 3, '启发式借相反数配对得到 3 笔，不劣于旧行序基线的 4 笔');
+  assert.deepEqual(heuristic, plain(api.computeOptimalTransfers(rows, 5)), '相同输入重复调用结果应完全一致');
+
+  for (const result of [exactDefault, exactExplicit, heuristic]) {
+    const net = netOf(result);
+    for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额应保持正确`);
+  }
+});
+
+test('阈值状态：exactSettleLimit=5 时 NOTES 12 人回退启发式（仍 11 笔），恢复 20 后精确；k=0 与空队伍不回退', () => {
+  const fallbackCalc = verifySettlement({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 5
+  });
+  assert.equal(fallbackCalc.nonzeroCount, 12);
+  assert.equal(fallbackCalc.exactLimit, 5);
+  assert.equal(fallbackCalc.fallback, true);
+  assert.equal(fallbackCalc.usedExact, false);
+  const fallbackRaw = fallbackCalc.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  // 回退启发式取各候选里原始笔数较少者，此处恰好与精确同为 11 笔；笔数改善由 k=6 与 k=21 反例验证。
+  assert.equal(fallbackRaw, 11);
+
+  const exactCalc = verifySettlement({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 20
+  });
+  assert.equal(exactCalc.nonzeroCount, 12);
+  assert.equal(exactCalc.exactLimit, 20);
+  assert.equal(exactCalc.fallback, false);
+  assert.equal(exactCalc.usedExact, true);
+  const exactRaw = exactCalc.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  assert.equal(exactRaw, 11);
+  assert.deepEqual(
+    plain(fallbackCalc.rows.map(r => r.settleDeltaCents)),
+    plain(exactCalc.rows.map(r => r.settleDeltaCents)),
+    '阈值只切换转账求解器，不改变整数分平摊结果'
+  );
+
+  const zero = verifySettlement({
+    members: [
+      { name: '甲', tier: 'normal' },
+      { name: '乙', tier: 'normal' },
+      { name: '丙', tier: 'normal' }
+    ],
+    sponsorIndex: 1,
+    prices: ZERO_EXTRA_PRICES,
+    exactSettleLimit: 5
+  });
+  assert.equal(zero.nonzeroCount, 0);
+  assert.equal(zero.exactLimit, 5);
+  assert.equal(zero.fallback, false, 'k=0 不算 fallback');
+  assert.equal(zero.usedExact, true);
+  assert.equal(zero.transfers.length, 0);
+
+  const empty = verifySettlement({ members: [], exactSettleLimit: 5 });
+  assert.equal(empty.nonzeroCount, 0);
+  assert.equal(empty.exactLimit, 5);
+  assert.equal(empty.fallback, false);
+  assert.equal(empty.usedExact, true);
+});
+
+test('阈值状态：calculateRelay 默认上限 20 下 k=21 非零时 fallback=true 且仍按整数分结清', () => {
+  const members = Array.from({ length: 21 }, (_, i) => ({ name: `大队伍${i + 1}`, tier: 'deluxe' }));
+  const calc = verifySettlement({ members, sponsorIndex: 0, prices: DEFAULT_PRICES, mode: 'settle' });
+  assert.equal(calc.exactLimit, 20);
+  assert.equal(calc.nonzeroCount, 21);
+  assert.equal(calc.fallback, true);
+  assert.equal(calc.usedExact, false);
+  // verifySettlement 已逐人重建净额并检查整数分、零和与原始笔数上界。
+  const rawCount = calc.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  assert.ok(rawCount >= 1 && rawCount <= 20, `启发式原始笔数应不超过 k-1=20，实际 ${rawCount}`);
+});
+
+test('分享文案：回退时在转账列表前标注启发式近似且不出现“最简”，精确与 k=0 不追加说明', () => {
+  for (const shareStyle of ['brief', 'detail']) {
+    setPageState({
+      members: NOTES_MEMBERS,
+      sponsorIndex: 4,
+      prices: DEFAULT_PRICES,
+      shareStyle,
+      exactSettleLimit: 5
+    });
+    const fbCalc = api.calculateRelay();
+    assert.equal(fbCalc.fallback, true);
+    const fbText = api.buildShareText(fbCalc);
+    const algorithmLine = '转账算法：非零差额 12 位超过精确求解上限 5 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。';
+    assert.ok(fbText.includes(algorithmLine), `${shareStyle}: 应含完整算法回退说明`);
+    assert.ok(fbText.includes('启发式近似'));
+    assert.ok(fbText.includes('随机顺序贪心'));
+    assert.ok(fbText.includes('相反数配对'));
+    assert.ok(fbText.includes('不保证最少笔数'));
+    assert.ok(!fbText.includes('最简'), `${shareStyle}: 回退文案不得出现“最简”承诺`);
+    assert.ok(fbText.includes('结束平摊（平均每人3.17元，按分取整）：'));
+    assert.ok(fbText.includes('- 杰克、提比 -> 转给 薇薇 3.17 元'));
+    const transferListStart = fbText.indexOf('- 杰克、提比 -> 转给 薇薇');
+    const algorithmAt = fbText.indexOf(algorithmLine);
+    assert.ok(algorithmAt >= 0 && algorithmAt < transferListStart, '算法说明应位于转账列表之前');
+  }
+
+  setPageState({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    shareStyle: 'brief',
+    exactSettleLimit: 20
+  });
+  const exactCalc = api.calculateRelay();
+  assert.equal(exactCalc.fallback, false);
+  const exactText = api.buildShareText(exactCalc);
+  assert.ok(!exactText.includes('转账算法：'), '精确求解不追加算法说明');
+  assert.ok(!exactText.includes('启发式近似'));
+  assert.ok(!exactText.includes('随机顺序贪心'));
+  assert.ok(!exactText.includes('相反数配对'));
+  assert.ok(!exactText.includes('不保证最少'));
+  assert.ok(!exactText.includes('最简'));
+  assert.ok(exactText.includes('结束平摊（平均每人3.17元，按分取整）：'));
+
+  setPageState({
+    members: [
+      { name: '甲', tier: 'normal' },
+      { name: '乙', tier: 'normal' },
+      { name: '丙', tier: 'normal' }
+    ],
+    sponsorIndex: 1,
+    prices: ZERO_EXTRA_PRICES,
+    shareStyle: 'brief',
+    exactSettleLimit: 5
+  });
+  const zeroText = api.buildShareText(api.calculateRelay());
+  assert.ok(!zeroText.includes('转账算法：'));
+  assert.ok(!zeroText.includes('启发式近似'));
+  assert.ok(!zeroText.includes('随机顺序贪心'));
+});
+
+test('localStorage：旧状态缺字段回退 20，非法/越界/字符串/NaN 回退 20，合法 5/13/20 保留并随保存写回', () => {
+  const base = {
+    mode: 'settle',
+    shareStyle: 'detail',
+    prices: { ...DEFAULT_PRICES },
+    sponsorIndex: 0,
+    branchAnchorIndex: -1,
+    members: [{ name: '甲', tier: 'deluxe' }, { name: '乙', tier: 'normal' }]
+  };
+  function loadFrom(obj) {
+    let stored = JSON.stringify(obj);
+    const writes = [];
+    const storage = {
+      getItem(key) { return key === 'star_valley_pass_public_calc_v6' || key === 'star_valley_pass_public_calc_v4' ? stored : null; },
+      setItem(key, value) { stored = value; writes.push({ key, value }); }
+    };
+    const ctx = vm.createContext({ localStorage: storage, console });
+    new vm.Script(instrumented, { filename: 'index.html#storage-test' }).runInContext(ctx);
+    return { api: ctx[EXPORTS_KEY], writes };
+  }
+
+  const old = loadFrom(base);
+  assert.equal(old.api.getState().exactSettleLimit, 20, '旧存储无此字段应回退默认 20');
+  assert.equal(old.api.getState().members.length, 2, '旧存储其余字段保持读取');
+  assert.equal(old.api.getState().shareStyle, 'detail');
+  assert.equal(old.writes.length, 0, '仅加载不应写回存储');
+
+  for (const bad of [0, 4, 21, -1, 5.5, '13', '5', 'abc', true, null]) {
+    const { api: pageApi } = loadFrom({ ...base, exactSettleLimit: bad });
+    assert.equal(pageApi.getState().exactSettleLimit, 20, `非法上限 ${JSON.stringify(bad)} 应回退 20`);
+  }
+  // JSON 无法表示 NaN（序列化为 null），同时直接验证规范化函数对 NaN/Infinity/字符串的处理。
+  const nanClone = JSON.parse(JSON.stringify({ ...base, exactSettleLimit: NaN }));
+  assert.equal(loadFrom(nanClone).api.getState().exactSettleLimit, 20);
+  assert.equal(api.normalizeExactSettleLimit(NaN), 20);
+  assert.equal(api.normalizeExactSettleLimit(Infinity), 20);
+  assert.equal(api.normalizeExactSettleLimit(undefined), 20);
+  assert.equal(api.normalizeExactSettleLimit('13'), 20);
+
+  for (const good of [5, 13, 20]) {
+    const { api: pageApi } = loadFrom({ ...base, exactSettleLimit: good });
+    assert.equal(pageApi.getState().exactSettleLimit, good, `合法上限 ${good} 应保留`);
+    assert.equal(pageApi.normalizeExactSettleLimit(good), good);
+  }
+
+  assert.equal(api.cloneSample().exactSettleLimit, 20, '无存储时示例状态默认 20');
+
+  const page = loadFrom(base);
+  page.api.setState({ ...page.api.getState(), exactSettleLimit: 13 });
+  page.api.saveState();
+  assert.equal(page.writes.length, 1);
+  assert.equal(page.writes[0].key, 'star_valley_pass_public_calc_v6', '存储 key 不变');
+  assert.equal(JSON.parse(page.writes[0].value).exactSettleLimit, 13, '保存时自动写入 exactSettleLimit');
+});
+
+test('结算区提示（DOM 桩）：fallback 切换标题/显示提示，恢复精确与空队伍时复位隐藏', () => {
+  const el = id => documentStub.getElementById(id);
+
+  setPageState({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 5
+  });
+  const fbCalc = api.calculateRelay();
+  assert.equal(fbCalc.fallback, true);
+  api.renderSummaryHero(fbCalc);
+  assert.equal(el('transferBox').style.display, 'block');
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束转账（启发式近似，不保证最少笔数）'));
+  assert.ok(!el('transferBoxTitle').innerHTML.includes('最简'));
+  assert.ok(!el('transferBoxTitle').innerHTML.includes('贪心近似'));
+  assert.equal(el('transferBoxTitle').classList.contains('fallback'), true);
+  assert.equal(el('solverNotice').style.display, 'block');
+  assert.ok(el('solverNotice').innerHTML.includes('当前有 <strong>12</strong> 位成员存在非零差额'));
+  assert.ok(el('solverNotice').innerHTML.includes('超过精确求解上限 <strong>5</strong> 位'));
+  assert.ok(el('solverNotice').innerHTML.includes('已自动切换为<strong>图论启发式近似</strong>'));
+  assert.ok(el('solverNotice').innerHTML.includes('随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者'));
+  assert.ok(el('solverNotice').innerHTML.includes('账目仍按整数分结清'));
+  assert.ok(el('solverNotice').innerHTML.includes('不保证最少笔数'));
+  assert.ok(el('solverNotice').innerHTML.includes('可在「设置」中调整上限'));
+  assert.ok(!el('solverNotice').innerHTML.includes('贪心近似算法'));
+  assert.ok(el('transferList').innerHTML.includes('transfer-line'));
+
+  setPageState({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 20
+  });
+  const exactCalc = api.calculateRelay();
+  assert.equal(exactCalc.fallback, false);
+  api.renderSummaryHero(exactCalc);
+  assert.equal(el('transferBox').style.display, 'block');
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束最简转账（照着转就好）'));
+  assert.equal(el('transferBoxTitle').classList.contains('fallback'), false);
+  assert.equal(el('solverNotice').style.display, 'none');
+  assert.equal(el('solverNotice').innerHTML, '');
+
+  // 先渲染一次回退状态，再清空，确认早返回分支确实复位。
+  setPageState({
+    members: NOTES_MEMBERS,
+    sponsorIndex: 4,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 5
+  });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('solverNotice').style.display, 'block');
+  setPageState({ members: [], exactSettleLimit: 5 });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('transferBox').style.display, 'none');
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束最简转账（照着转就好）'));
+  assert.equal(el('transferBoxTitle').classList.contains('fallback'), false);
+  assert.equal(el('solverNotice').style.display, 'none');
+  assert.equal(el('solverNotice').innerHTML, '');
+
+  // 单人无转账：同样隐藏并复位。
+  setPageState({
+    members: [{ name: '独行', tier: 'deluxe' }],
+    sponsorIndex: 0,
+    prices: DEFAULT_PRICES,
+    exactSettleLimit: 5
+  });
+  api.renderSummaryHero(api.calculateRelay());
+  assert.equal(el('transferBox').style.display, 'none');
+  assert.ok(el('transferBoxTitle').innerHTML.includes('结束最简转账（照着转就好）'));
+  assert.equal(el('solverNotice').style.display, 'none');
+  assert.equal(el('solverNotice').innerHTML, '');
+});
+
+test('静态结构：设置输入、提示容器与文案锚点齐全，仍为单段内联脚本且无外部脚本依赖', () => {
+  assert.ok(html.includes('id="cfgExactSettleLimit"'));
+  assert.ok(/<input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1">/.test(html));
+  assert.ok(html.includes('精确求解人数上限（非零差额成员）'));
+  assert.ok(html.includes('默认 20；超过后自动改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者），账目仍结清，但不保证最少笔数；上限越高越慢。'));
+  assert.ok(html.includes('<div id="solverNotice" class="solver-notice" style="display:none;"></div>'));
+  assert.ok(html.includes('id="transferBoxTitle"'));
+  assert.ok(html.includes('.transfer-box-title.fallback'));
+  assert.ok(html.includes('.solver-notice'));
+  assert.ok(html.includes('自定义单价与结算设置'));
+  assert.ok(html.includes('单价 / 设置'));
+  assert.ok(html.includes('>恢复默认<'));
+  assert.ok(html.includes('结束转账（启发式近似，不保证最少笔数）'));
+  assert.ok(html.includes('已自动切换为<strong>图论启发式近似</strong>'));
+  assert.ok(html.includes('随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者'));
+  assert.ok(html.includes('转账算法：非零差额'));
+  assert.ok(html.includes('以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。'));
+  assert.ok(!html.includes('贪心近似'), '页面旧文案“贪心近似”应全部替换为启发式表述');
+  assert.ok(html.includes("id=\"priceModal\""));
+  assert.equal(scriptMatches.length, 1, '仍然只有一段内联脚本');
+  assert.ok(!/<script[^>]+src=/i.test(html), '不引入外部脚本依赖');
+  assert.ok(!/\p{Extended_Pictographic}/u.test(html.replace(/<i class="fa[^"]*"><\/i>/g, '')), '页面不新增 emoji');
+  // README 的结算说明与页面口径同步。
+  assert.ok(readme.includes('图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者）'));
+  assert.ok(readme.includes('不保证最少笔数'));
+  assert.ok(!readme.includes('贪心近似'));
+});
+
+test('k=21 回退优于行序基线：前 6 人反例 + 后 15 人五组，原始笔数 13 < 14', () => {
+  const specs = [
+    { name: 'A', cents: 300 },
+    { name: 'B', cents: 200 },
+    { name: 'C', cents: -200 },
+    { name: 'D', cents: -300 },
+    { name: 'E', cents: 100 },
+    { name: 'F', cents: -100 }
+  ];
+  for (let g = 0; g < 5; g++) {
+    specs.push(
+      { name: `G${g}P500`, cents: 500 },
+      { name: `G${g}P700`, cents: 700 },
+      { name: `G${g}N1200`, cents: -1200 }
+    );
+  }
+  assert.equal(specs.length, 21);
+  const rows = specs.map(s => ({ name: s.name, settleDeltaCents: s.cents, settleDelta: s.cents / 100 }));
+  const centsList = specs.map(s => s.cents);
+
+  // 独立参考：行序双指针基线 = 前 6 人 4 笔 + 后 15 人每组 (+500,+700,-1200) 2 笔 × 5 = 14 笔。
+  const baselineRaw = referenceRowOrderRawCount(centsList);
+  assert.equal(baselineRaw, 14, '行序基线原始笔数应为 14');
+
+  const first = plain(api.computeOptimalTransfers(rows, 20));
+  const second = plain(api.computeOptimalTransfers(rows, 20));
+  const rawCount = first.reduce((s, t) => s + t.fromList.length, 0);
+  // 相反数配对把前 6 人压到 3 笔；剩余 15 人在 200 轮确定性随机顺序里找到 5 组各 2 笔的方案：
+  // 3 + 10 = 13 笔，严格少于基线 14 笔（13 也是该输入的最少笔数：3 个二人组 + 5 个三人组 → 21 - 8 = 13）。
+  assert.equal(rawCount, 13, `k=21 回退实际应得到 13 笔，实际 ${rawCount}`);
+  assert.ok(rawCount <= 13 && rawCount < baselineRaw, '回退原始笔数应 ≤13 且严格优于行序基线 14 笔');
+  assert.deepEqual(second, first, '相同输入重复调用结果应完全一致');
+
+  const net = new Map(specs.map(s => [s.name, 0]));
+  for (const t of first) {
+    for (const from of t.fromList) net.set(from, net.get(from) + t.cents);
+    net.set(t.to, net.get(t.to) - t.cents * t.fromList.length);
+  }
+  for (const s of specs) assert.equal(net.get(s.name), s.cents, `${s.name} 净额应保持正确`);
+});
+
+test('回退不劣于基线且确定：20 组 k=21..30 固定种子随机零和余额，原始笔数 ≤ 行序基线，净额正确', () => {
+  const rng = makeRng(0x5a17c0de);
+  for (let g = 0; g < 20; g++) {
+    const k = 21 + (g % 10);
+    const centsList = randomZeroSumCents(rng, k);
+    const names = centsList.map((_, i) => `随${g}_${i + 1}`);
+    const rows = centsList.map((cents, i) => ({
+      name: names[i],
+      settleDeltaCents: cents,
+      settleDelta: cents / 100
+    }));
+    const baselineRaw = referenceRowOrderRawCount(centsList);
+    const first = plain(api.computeOptimalTransfers(rows, 20));
+    const second = plain(api.computeOptimalTransfers(rows, 20));
+    const rawCount = first.reduce((s, t) => s + t.fromList.length, 0);
+    assert.ok(
+      rawCount <= baselineRaw,
+      `第 ${g + 1} 组（k=${k}）：启发式原始笔数 ${rawCount} 应 ≤ 行序基线 ${baselineRaw}`
+    );
+    assert.equal(JSON.stringify(first), JSON.stringify(second), `第 ${g + 1} 组（k=${k}）：两次调用结果应一致`);
+    const net = new Map(names.map(name => [name, 0]));
+    for (const t of first) {
+      assert.ok(Number.isInteger(t.cents) && t.cents > 0, '转账金额应为正整数分');
+      assert.ok(net.has(t.to), `未知收款人 ${t.to}`);
+      for (const from of t.fromList) {
+        assert.ok(net.has(from), `未知付款人 ${from}`);
+        net.set(from, net.get(from) + t.cents);
+      }
+      net.set(t.to, net.get(t.to) - t.cents * t.fromList.length);
+    }
+    for (let i = 0; i < k; i++) {
+      assert.equal(net.get(names[i]), centsList[i], `第 ${g + 1} 组 ${names[i]} 净额应保持正确`);
+    }
+    stats.heuristicRandomGroups += 1;
+    if (rawCount < baselineRaw) stats.heuristicRandomImproved += 1;
+  }
+  assert.equal(stats.heuristicRandomGroups, 20, '应检查 20 组随机零和余额');
+});
+
+test('回退结果独立校验：真实 21 人结算经 verifySettlement 复核零和/净额/整数分，不劣于独立行序基线且可复现', () => {
+  const members = Array.from({ length: 21 }, (_, i) => ({ name: `复核${i + 1}`, tier: 'deluxe' }));
+  const calc = verifySettlement({ members, sponsorIndex: 0, prices: DEFAULT_PRICES, exactSettleLimit: 20 });
+  assert.equal(calc.nonzeroCount, 21);
+  assert.equal(calc.fallback, true);
+  assert.equal(calc.usedExact, false);
+  const centsList = calc.rows.map(r => r.settleDeltaCents);
+  assert.equal(centsList.reduce((s, c) => s + c, 0), 0, '回退结果 Σ差额应为 0');
+  const baselineRaw = referenceRowOrderRawCount(centsList);
+  const rawCount = calc.transfers.reduce((s, t) => s + t.fromList.length, 0);
+  assert.ok(rawCount >= 1 && rawCount <= baselineRaw, `回退原始笔数 ${rawCount} 应在 1..基线 ${baselineRaw}`);
+  setPageState({ members, sponsorIndex: 0, prices: DEFAULT_PRICES, exactSettleLimit: 20 });
+  const again = plain(api.calculateRelay().transfers);
+  assert.deepEqual(plain(calc.transfers), again, '相同输入的启发式转账方案应可复现');
+});
+
 // ---------------------------------------------------------------------------
 // 4. 运行并输出 PASS / FAIL 摘要
 // ---------------------------------------------------------------------------
@@ -745,6 +1310,8 @@ if (failures.length > 0) {
   console.log(`- test groups: ${passed}/${tests.length}`);
   console.log(`- states checked: ${stats.statesChecked} (full default enumeration n=2..8: ${stats.enumeratedDefault}; random default: ${stats.randomDefault}; random custom: ${stats.randomCustom}; random plan: ${stats.randomPlan})`);
   console.log(`- negative totalExtra states: ${stats.negativeTotalExtra}`);
+  console.log(`- fallback solver states: ${stats.fallbackStates}`);
+  console.log(`- heuristic random groups: ${stats.heuristicRandomGroups} (strictly better than row-order baseline: ${stats.heuristicRandomImproved})`);
   console.log(`- k distribution: ${kSummary}`);
   console.log(`- elapsed: ${elapsedMs} ms`);
 }
