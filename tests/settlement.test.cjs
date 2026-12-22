@@ -35,7 +35,12 @@ const instrumented = withoutTrailingRender + '\n' + [
   '  allocateSettlementCents,',
   '  buildShareText,',
   '  renderSummaryHero,',
+  '  isValidExactSettleLimit,',
   '  normalizeExactSettleLimit,',
+  '  openPriceModal,',
+  '  closePriceModal,',
+  '  resetDefaultPrices,',
+  '  savePriceModal,',
   '  cloneSample,',
   '  saveState,',
   '  getState: () => state,',
@@ -52,11 +57,21 @@ const instrumented = withoutTrailingRender + '\n' + [
 // 最小 DOM 桩：只服务 renderSummaryHero 的标题/提示/转账列表断言，不引入 jsdom。
 function makeStubElement() {
   const classes = new Set();
-  return {
+  const attributes = new Map();
+  let value = '';
+  const element = {
     style: {},
     innerHTML: '',
     textContent: '',
     className: '',
+    focused: false,
+    get value() { return value; },
+    set value(next) { value = next == null ? '' : String(next); },
+    focus() { element.focused = true; },
+    setAttribute(name, attrValue) { attributes.set(name, String(attrValue)); },
+    getAttribute(name) { return attributes.has(name) ? attributes.get(name) : null; },
+    removeAttribute(name) { attributes.delete(name); },
+    hasAttribute(name) { return attributes.has(name); },
     classList: {
       add(name) { classes.add(name); },
       remove(name) { classes.delete(name); },
@@ -73,6 +88,7 @@ function makeStubElement() {
       contains(name) { return classes.has(name); }
     }
   };
+  return element;
 }
 
 const domElements = new Map();
@@ -94,6 +110,37 @@ const context = vm.createContext({
 new vm.Script(instrumented, { filename: 'index.html#settlement-instrumented' }).runInContext(context);
 const api = context[EXPORTS_KEY];
 const DEFAULT_PRICES = { ...api.DEFAULT_PRICES };
+
+// 设置弹窗行为测试用的最小 DOM/VM 桩：每次新建独立上下文与元素表，避免测试间串状态。
+function createPriceModalHarness() {
+  const elements = new Map();
+  function el(id) {
+    if (!elements.has(id)) {
+      const node = makeStubElement();
+      if (id === 'newMemberTier') {
+        // render() 会重写这两个选项的文案。
+        node.options = [{ textContent: '' }, { textContent: '' }];
+      }
+      elements.set(id, node);
+    }
+    return elements.get(id);
+  }
+  const writes = [];
+  let stored = null;
+  const storage = {
+    getItem() { return stored; },
+    setItem(key, value) { stored = value; writes.push({ key, value }); }
+  };
+  const ctx = vm.createContext({
+    localStorage: storage,
+    document: { getElementById: el },
+    console,
+    setTimeout() { return 0; },
+    clearTimeout() {}
+  });
+  new vm.Script(instrumented, { filename: 'index.html#price-modal-test' }).runInContext(ctx);
+  return { api: ctx[EXPORTS_KEY], el, writes };
+}
 
 // ---------------------------------------------------------------------------
 // 2. 测试辅助
@@ -1612,9 +1659,26 @@ test('结算区提示（DOM 桩）：剥离后精确显示 info 信息态且标�
 
 test('静态结构：设置输入、提示容器与文案锚点齐全，仍为单段内联脚本且无外部脚本依赖', () => {
   assert.ok(html.includes('id="cfgExactSettleLimit"'));
-  assert.ok(/<input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1">/.test(html));
+  assert.ok(/<input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1" aria-describedby="cfgExactSettleLimitHint cfgExactSettleLimitError">/.test(html));
   assert.ok(html.includes('精确求解上限（剥离相反数对后的剩余非零人数）'));
-  assert.ok(html.includes('默认 20；先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。'));
+  assert.ok(html.includes('可设 5–20 的整数，默认 20；本网页上限最高 20（高于 20 的精确求解请用离线 GPU 求解器）。先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。'));
+  const hintEl = html.match(/<small class="field-hint" id="cfgExactSettleLimitHint">([\s\S]*?)<\/small>/);
+  assert.ok(hintEl, '上限输入应带可定位的 field-hint');
+  assert.ok(hintEl[1].includes('5–20'), 'hint 写明可设 5–20 的整数');
+  assert.ok(hintEl[1].includes('默认 20'));
+  assert.ok(hintEl[1].includes('最高 20'));
+  assert.ok(hintEl[1].includes('离线 GPU 求解器'));
+  assert.ok(hintEl[1].includes('先精确剥离 +c/−c 相反数对（每对 1 笔）'));
+  assert.ok(hintEl[1].includes('不保证最少笔数；上限越高越慢'));
+  // 弹窗内错误容器、样式与描述关联。
+  assert.ok(html.includes('<small id="cfgExactSettleLimitError" class="field-error" style="display:none;" role="alert"></small>'));
+  assert.ok(
+    html.indexOf('id="cfgExactSettleLimitError"') > html.indexOf('id="cfgExactSettleLimitHint"'),
+    '错误容器应位于 .field-hint 之后'
+  );
+  assert.ok(/\.field-error\s*\{[^}]*color:\s*var\(--coral\)/.test(html), '.field-error 使用页面红色变量');
+  assert.ok(/\.field-error\s*\{[^}]*font-size:\s*12px/.test(html), '.field-error 字号约 12px');
+  assert.ok(html.includes('function isValidExactSettleLimit(value)'));
   assert.ok(html.includes('下方可同时调整结算的精确求解上限（按剥离相反数对后的剩余非零人数判断）。'));
   assert.ok(html.includes('<div id="solverNotice" class="solver-notice" style="display:none;"></div>'));
   assert.ok(html.includes('id="transferBoxTitle"'));
@@ -1652,6 +1716,9 @@ test('静态结构：设置输入、提示容器与文案锚点齐全，仍为�
   assert.ok(readme.includes('不破坏最优性'));
   assert.ok(readme.includes('再按剥离后剩余非零差额人数判断'));
   assert.ok(readme.includes('并非所有大队伍都能精确'));
+  assert.ok(readme.includes('可设 5–20 的整数，默认 20，网页最高 20'));
+  assert.ok(readme.includes('越界输入会提示且不保存'));
+  assert.ok(readme.includes('离线 GPU 求解器'));
   assert.ok(!readme.includes('贪心近似'));
 });
 
@@ -1766,6 +1833,202 @@ test('回退结果独立校验：真实 21 人结算经 verifySettlement 复核�
   setPageState({ members, sponsorIndex: 0, prices: DEFAULT_PRICES, exactSettleLimit: 20 });
   const again = plain(api.calculateRelay().transfers);
   assert.deepEqual(plain(calc.transfers), again, '相同输入的启发式转账方案应可复现');
+});
+
+test('精确上限校验函数：5–20 整数合法；越界、非整数、空、NaN、非数字类型均不合法；normalize 仍只做旧值回退', () => {
+  assert.equal(api.MIN_EXACT_SETTLE_LIMIT, 5);
+  assert.equal(api.MAX_EXACT_SETTLE_LIMIT, 20);
+  assert.equal(api.DEFAULT_EXACT_SETTLE_LIMIT, 20);
+  for (const good of [5, 6, 13, 19, 20]) {
+    assert.equal(api.isValidExactSettleLimit(good), true, `合法上限 ${good}`);
+    assert.equal(api.normalizeExactSettleLimit(good), good);
+  }
+  for (const bad of [4, 21, 30, 5.5, 20.5, '', ' ', '5', '13', '30', true, null, undefined, NaN, Infinity, -Infinity, 0, -5]) {
+    assert.equal(api.isValidExactSettleLimit(bad), false, `非法上限 ${String(bad)} 应判不合法`);
+    assert.equal(api.normalizeExactSettleLimit(bad), 20, `旧存储容错：${String(bad)} 仍规范化为 20`);
+  }
+});
+
+test('savePriceModal 行为：上限 30 明确拒绝（不改状态与价格、不关弹窗、错误/aria-invalid/聚焦、无成功 toast）；改 20 保存生效并清错', () => {
+  const h = createPriceModalHarness();
+  const initialPrices = { ...DEFAULT_PRICES, deluxeSingle: 111, normalSingle: 61, upgradeAndSendDeluxe: 99 };
+  h.api.setState({
+    ...h.api.cloneSample(),
+    mode: 'settle',
+    prices: { ...initialPrices },
+    exactSettleLimit: 13
+  });
+  h.api.openPriceModal();
+
+  const input = h.el('cfgExactSettleLimit');
+  const errorEl = h.el('cfgExactSettleLimitError');
+  const modal = h.el('priceModal');
+  const toast = h.el('toast');
+
+  assert.equal(modal.classList.contains('open'), true, 'openPriceModal 应打开弹窗');
+  assert.equal(input.value, '13', '打开弹窗应填入当前合法上限');
+  assert.equal(errorEl.style.display, 'none', '打开弹窗应清除旧错误显示');
+  assert.equal(errorEl.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+
+  // 同时改动一个价格输入：验证上限非法时不会把价格部分保存。
+  h.el('cfgNormalSingle').value = '999';
+  input.value = '30';
+  h.api.savePriceModal();
+
+  const afterReject = plain(h.api.getState());
+  assert.equal(afterReject.exactSettleLimit, 13, '越界 30 不得修改 exactSettleLimit，也不得静默回退 20');
+  assert.deepEqual(afterReject.prices, initialPrices, '上限非法时 prices 必须原样保留，不发生部分保存');
+  assert.equal(afterReject.prices.normalSingle, 61);
+  assert.equal(modal.classList.contains('open'), true, '校验失败不得关闭弹窗');
+  assert.equal(errorEl.style.display, 'block', '错误容器应显示');
+  assert.ok(errorEl.textContent.includes('最高'), '文案说明最高上限');
+  assert.ok(errorEl.textContent.includes('20'), '文案写明上限 20');
+  assert.ok(errorEl.textContent.includes('30'), '文案显示实际输入的 30');
+  assert.ok(errorEl.textContent.includes('未保存'), '文案说明未保存');
+  assert.ok(errorEl.textContent.includes('离线 GPU 求解器'), '文案给出更高人数的离线 GPU 求解器出路');
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  assert.equal(input.hasAttribute('aria-invalid'), true);
+  assert.equal(input.focused, true, '校验失败后焦点回到上限输入框');
+  assert.equal(h.writes.length, 0, '非法输入不得写入 localStorage');
+  assert.equal(toast.textContent, '', '非法输入不得弹出成功 toast');
+  assert.equal(toast.classList.contains('show'), false);
+  assert.equal(h.el('heroRuleBar').innerHTML, '', '非法输入不得调用 render');
+
+  // 改成合法值 20 后保存：先前一并填写的价格在此刻才随生效值保存。
+  input.value = '20';
+  h.api.savePriceModal();
+  const afterSave = plain(h.api.getState());
+  assert.equal(afterSave.exactSettleLimit, 20, '合法 20 应生效');
+  assert.equal(afterSave.prices.normalSingle, 999, '合法保存时单价修改一并生效');
+  assert.equal(modal.classList.contains('open'), false, '保存成功后应关闭弹窗');
+  assert.equal(errorEl.style.display, 'none', '保存成功后错误隐藏');
+  assert.equal(errorEl.textContent, '', '保存成功后错误文本清除');
+  assert.equal(input.hasAttribute('aria-invalid'), false, '保存成功后 aria-invalid 清除');
+  assert.equal(toast.textContent, '设置已更新：精确求解上限 20 人', '成功 toast 显示实际生效值 20');
+  assert.equal(toast.classList.contains('show'), true);
+  assert.equal(h.writes.length, 1, '合法保存应写入一次 localStorage');
+  assert.equal(h.writes[0].key, 'star_valley_pass_public_calc_v6');
+  const stored = JSON.parse(h.writes[0].value);
+  assert.equal(stored.exactSettleLimit, 20);
+  assert.equal(stored.prices.normalSingle, 999);
+  assert.ok(h.el('heroRuleBar').innerHTML.includes('单人 999'), '保存后 render 已按新价格重新渲染');
+});
+
+test('savePriceModal 行为：4/空/21/5.5/非数字同样拒绝且不部分保存；合法 5 生效；open/close/reset 清理错误并回到合法值', () => {
+  const h = createPriceModalHarness();
+  const initialPrices = { ...DEFAULT_PRICES };
+  h.api.setState({
+    ...h.api.cloneSample(),
+    mode: 'settle',
+    prices: { ...initialPrices },
+    exactSettleLimit: 13
+  });
+  const input = h.el('cfgExactSettleLimit');
+  const errorEl = h.el('cfgExactSettleLimitError');
+  const modal = h.el('priceModal');
+  const toast = h.el('toast');
+  const genericError = '请输入 5–20 的整数（默认 20）。';
+
+  for (const bad of ['4', '', '21', '5.5', 'abc', ' ']) {
+    h.api.openPriceModal();
+    assert.equal(input.value, '13', `重新打开弹窗应填入当前合法值 13（待测输入 ${JSON.stringify(bad)}）`);
+    assert.equal(errorEl.style.display, 'none');
+    assert.equal(errorEl.textContent, '');
+    assert.equal(input.hasAttribute('aria-invalid'), false);
+
+    h.el('cfgDeluxeSingle').value = '888';
+    input.value = bad;
+    const beforeState = JSON.stringify(h.api.getState());
+    const writesBefore = h.writes.length;
+    const toastBefore = toast.textContent;
+    const toastShownBefore = toast.classList.contains('show');
+
+    h.api.savePriceModal();
+
+    assert.equal(JSON.stringify(h.api.getState()), beforeState, `输入 ${JSON.stringify(bad)} 后 state 应完全不变`);
+    const after = plain(h.api.getState());
+    assert.equal(after.exactSettleLimit, 13);
+    assert.equal(after.prices.deluxeSingle, initialPrices.deluxeSingle, '价格输入 888 不得被部分保存');
+    assert.equal(modal.classList.contains('open'), true, `输入 ${JSON.stringify(bad)} 不得关闭弹窗`);
+    assert.equal(errorEl.style.display, 'block', `输入 ${JSON.stringify(bad)} 应显示错误`);
+    if (bad === '21') {
+      assert.ok(errorEl.textContent.includes('最高'));
+      assert.ok(errorEl.textContent.includes('21'));
+      assert.ok(errorEl.textContent.includes('离线 GPU 求解器'));
+    } else {
+      assert.equal(errorEl.textContent, genericError, `输入 ${JSON.stringify(bad)} 应提示 5–20 整数`);
+    }
+    assert.equal(input.hasAttribute('aria-invalid'), true);
+    assert.equal(h.writes.length, writesBefore, `输入 ${JSON.stringify(bad)} 不得写存储`);
+    assert.equal(toast.textContent, toastBefore, `输入 ${JSON.stringify(bad)} 不得弹新 toast`);
+    assert.equal(toast.classList.contains('show'), toastShownBefore);
+    assert.ok(!toast.textContent.includes('设置已更新') || toastBefore.includes('设置已更新'));
+    assert.equal(h.el('heroRuleBar').innerHTML, '', `输入 ${JSON.stringify(bad)} 不得 render`);
+  }
+
+  // 合法值 5 生效，且此时才把价格与上限一起保存。
+  h.api.openPriceModal();
+  h.el('cfgNormalSingle').value = '222';
+  input.value = '5';
+  const writesBeforeValid = h.writes.length;
+  h.api.savePriceModal();
+  let state = plain(h.api.getState());
+  assert.equal(state.exactSettleLimit, 5);
+  assert.equal(state.prices.normalSingle, 222);
+  assert.equal(modal.classList.contains('open'), false);
+  assert.equal(errorEl.style.display, 'none');
+  assert.equal(errorEl.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+  assert.equal(toast.textContent, '设置已更新：精确求解上限 5 人');
+  assert.equal(toast.classList.contains('show'), true);
+  assert.equal(h.writes.length, writesBeforeValid + 1);
+  assert.equal(JSON.parse(h.writes[h.writes.length - 1].value).exactSettleLimit, 5);
+
+  // 出错后关闭弹窗：错误与 aria-invalid 清除，再次打开仍填当前合法值 5。
+  h.api.openPriceModal();
+  input.value = '30';
+  h.api.savePriceModal();
+  assert.equal(errorEl.style.display, 'block');
+  assert.equal(input.getAttribute('aria-invalid'), 'true');
+  h.api.closePriceModal();
+  assert.equal(modal.classList.contains('open'), false);
+  assert.equal(errorEl.style.display, 'none', 'closePriceModal 应清除错误显示');
+  assert.equal(errorEl.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false, 'closePriceModal 应清除 aria-invalid');
+  assert.equal(plain(h.api.getState()).exactSettleLimit, 5, '被拒绝的 30 仍不得改动状态');
+
+  h.api.openPriceModal();
+  assert.equal(input.value, '5', '再次打开填当前合法值 5，而不是被拒绝的 30');
+  assert.equal(errorEl.style.display, 'none');
+  assert.equal(errorEl.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+  input.value = '30';
+  h.api.savePriceModal();
+  assert.equal(errorEl.style.display, 'block');
+
+  // 出错后恢复默认：仍回到 normal 20，错误清除，关闭后重开填 20。
+  const writesBeforeReset = h.writes.length;
+  h.api.resetDefaultPrices();
+  state = plain(h.api.getState());
+  assert.deepEqual(state.prices, initialPrices, '恢复默认单价');
+  assert.equal(state.exactSettleLimit, 20, '恢复默认后上限为 20');
+  assert.equal(modal.classList.contains('open'), false);
+  assert.equal(errorEl.style.display, 'none', 'resetDefaultPrices 应清除错误显示');
+  assert.equal(errorEl.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false, 'resetDefaultPrices 应清除 aria-invalid');
+  assert.equal(toast.textContent, '已恢复默认单价与结算设置');
+  assert.equal(toast.classList.contains('show'), true);
+  assert.equal(h.writes.length, writesBeforeReset + 1);
+  assert.equal(JSON.parse(h.writes[h.writes.length - 1].value).exactSettleLimit, 20);
+
+  h.api.openPriceModal();
+  assert.equal(input.value, '20', '恢复默认后重开弹窗填 20');
+  assert.equal(h.el('cfgNormalSingle').value, '68');
+  assert.equal(errorEl.style.display, 'none');
+  assert.equal(errorEl.textContent, '');
+  assert.equal(input.hasAttribute('aria-invalid'), false);
+  h.api.closePriceModal();
 });
 
 // ---------------------------------------------------------------------------

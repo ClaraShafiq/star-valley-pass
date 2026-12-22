@@ -433,6 +433,15 @@
       color: var(--ink-soft);
     }
 
+    .field-error {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--coral);
+      font-weight: 600;
+    }
+
     /* Left Roster Queue */
     .roster-list {
       display: flex;
@@ -1225,8 +1234,9 @@
       </div>
       <div class="opt-field" style="margin-top: 10px;">
         <label for="cfgExactSettleLimit">精确求解上限（剥离相反数对后的剩余非零人数）</label>
-        <input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1">
-        <small class="field-hint">默认 20；先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。</small>
+        <input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1" aria-describedby="cfgExactSettleLimitHint cfgExactSettleLimitError">
+        <small class="field-hint" id="cfgExactSettleLimitHint">可设 5–20 的整数，默认 20；本网页上限最高 20（高于 20 的精确求解请用离线 GPU 求解器）。先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。</small>
+        <small id="cfgExactSettleLimitError" class="field-error" style="display:none;" role="alert"></small>
       </div>
       <div class="modal-actions">
         <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复默认</button>
@@ -1255,13 +1265,38 @@
     const MIN_EXACT_SETTLE_LIMIT = 5;
     const MAX_EXACT_SETTLE_LIMIT = 20;
 
-    function normalizeExactSettleLimit(value) {
+    // 严格校验用户新输入的上限；normalizeExactSettleLimit 只负责旧存储/历史状态的容错回退。
+    function isValidExactSettleLimit(value) {
       return typeof value === 'number'
         && Number.isInteger(value)
         && value >= MIN_EXACT_SETTLE_LIMIT
-        && value <= MAX_EXACT_SETTLE_LIMIT
-        ? value
-        : DEFAULT_EXACT_SETTLE_LIMIT;
+        && value <= MAX_EXACT_SETTLE_LIMIT;
+    }
+
+    function normalizeExactSettleLimit(value) {
+      return isValidExactSettleLimit(value) ? value : DEFAULT_EXACT_SETTLE_LIMIT;
+    }
+
+    function clearExactSettleLimitError() {
+      const input = document.getElementById('cfgExactSettleLimit');
+      const error = document.getElementById('cfgExactSettleLimitError');
+      input.removeAttribute('aria-invalid');
+      error.textContent = '';
+      error.style.display = 'none';
+    }
+
+    function showExactSettleLimitError(rawValue) {
+      const input = document.getElementById('cfgExactSettleLimit');
+      const error = document.getElementById('cfgExactSettleLimitError');
+      const text = String(rawValue == null ? '' : rawValue).trim();
+      const numeric = Number(text);
+      const isOverMax = text !== '' && Number.isFinite(numeric) && Number.isInteger(numeric) && numeric > MAX_EXACT_SETTLE_LIMIT;
+      error.textContent = isOverMax
+        ? `网页精确求解上限最高为 ${MAX_EXACT_SETTLE_LIMIT} 人；你输入的是 ${numeric}，未保存。允许范围 ${MIN_EXACT_SETTLE_LIMIT}–${MAX_EXACT_SETTLE_LIMIT}；更高人数的精确求解请使用离线 GPU 求解器。`
+        : `请输入 ${MIN_EXACT_SETTLE_LIMIT}–${MAX_EXACT_SETTLE_LIMIT} 的整数（默认 ${DEFAULT_EXACT_SETTLE_LIMIT}）。`;
+      error.style.display = 'block';
+      input.setAttribute('aria-invalid', 'true');
+      if (typeof input.focus === 'function') input.focus();
     }
 
     const SAMPLE_MEMBERS = [
@@ -2529,16 +2564,19 @@
       document.getElementById('cfgDeluxeRelay').value = p.deluxeRelay;
       document.getElementById('cfgUpgradeCost').value = p.upgradeAndSendDeluxe;
       document.getElementById('cfgExactSettleLimit').value = normalizeExactSettleLimit(state.exactSettleLimit);
+      clearExactSettleLimitError();
       document.getElementById('priceModal').classList.add('open');
     }
 
     function closePriceModal() {
+      clearExactSettleLimitError();
       document.getElementById('priceModal').classList.remove('open');
     }
 
     function resetDefaultPrices() {
       state.prices = { ...DEFAULT_PRICES };
       state.exactSettleLimit = DEFAULT_EXACT_SETTLE_LIMIT;
+      clearExactSettleLimitError();
       saveState();
       closePriceModal();
       render();
@@ -2546,7 +2584,14 @@
     }
 
     function savePriceModal() {
-      state.prices = {
+      const rawLimit = document.getElementById('cfgExactSettleLimit').value;
+      const parsedLimit = typeof rawLimit === 'string' && rawLimit.trim() !== '' ? Number(rawLimit) : NaN;
+      if (!isValidExactSettleLimit(parsedLimit)) {
+        // 明确拒绝越界/非法输入：不改 state（包括价格）、不关弹窗、不回退默认值、不弹成功提示。
+        showExactSettleLimitError(rawLimit);
+        return;
+      }
+      const nextPrices = {
         normalSingle: Math.max(0, Number(document.getElementById('cfgNormalSingle').value) || 0),
         normalDual: Math.max(0, Number(document.getElementById('cfgNormalDual').value) || 0),
         normalRelay: Math.max(0, Number(document.getElementById('cfgNormalRelay').value) || 0),
@@ -2555,7 +2600,9 @@
         deluxeRelay: Math.max(0, Number(document.getElementById('cfgDeluxeRelay').value) || 0),
         upgradeAndSendDeluxe: Math.max(0, Number(document.getElementById('cfgUpgradeCost').value) || 0)
       };
-      state.exactSettleLimit = normalizeExactSettleLimit(Number(document.getElementById('cfgExactSettleLimit').value));
+      state.prices = nextPrices;
+      state.exactSettleLimit = parsedLimit;
+      clearExactSettleLimitError();
       saveState();
       closePriceModal();
       render();
