@@ -425,6 +425,23 @@
       margin-bottom: 3px;
     }
 
+    .field-hint {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+    }
+
+    .field-error {
+      display: block;
+      margin-top: 4px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--coral);
+      font-weight: 600;
+    }
+
     /* Left Roster Queue */
     .roster-list {
       display: flex;
@@ -645,6 +662,37 @@
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .transfer-box-title.fallback {
+      color: #9a530b;
+    }
+
+    .solver-notice {
+      margin: 0 0 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold-border);
+      border-left: 3px solid var(--gold);
+      color: var(--ink);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .solver-notice strong {
+      color: #9a530b;
+      font-weight: 800;
+    }
+
+    .solver-notice.info {
+      background: var(--mint-soft);
+      border-color: var(--mint-border);
+      border-left-color: var(--mint);
+    }
+
+    .solver-notice.info strong {
+      color: var(--mint);
     }
 
     .transfer-line {
@@ -1068,7 +1116,7 @@
       <div class="left-footer-tools">
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           <button type="button" class="ui-btn" onclick="openBatchModal()"><i class="fa fa-list-ul"></i> 批量导入</button>
-          <button type="button" class="ui-btn" onclick="openPriceModal()"><i class="fa fa-sliders"></i> 单价</button>
+          <button type="button" class="ui-btn" onclick="openPriceModal()"><i class="fa fa-sliders"></i> 单价 / 设置</button>
         </div>
         <div style="display: flex; gap: 6px;">
           <button type="button" class="ui-btn" onclick="loadSampleTeam()">示例</button>
@@ -1095,7 +1143,8 @@
         <div class="kpi-strip" id="kpiStrip"></div>
 
         <div class="transfer-box" id="transferBox">
-          <div class="transfer-box-title"><i class="fa fa-exchange"></i> 结束最简转账（照着转就好）</div>
+          <div class="transfer-box-title" id="transferBoxTitle"><i class="fa fa-exchange"></i> 结束最简转账（照着转就好）</div>
+          <div id="solverNotice" class="solver-notice" style="display:none;"></div>
           <div id="transferList"></div>
         </div>
       </section>
@@ -1148,11 +1197,11 @@
     </div>
   </div>
 
-  <!-- 自定义单价弹窗 -->
+  <!-- 自定义单价与结算设置弹窗 -->
   <div class="modal-backdrop" id="priceModal" onclick="if(event.target === this) closePriceModal()">
     <div class="modal-card">
-      <h3><i class="fa fa-sliders"></i> 自定义季卡单价（元）</h3>
-      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改。</p>
+      <h3><i class="fa fa-sliders"></i> 自定义单价与结算设置</h3>
+      <p>默认已填《星布谷地·沐雪季》官方售价与实测传火价，如后续活动变动可在这里修改；下方可同时调整结算的精确求解上限（按剥离相反数对后的剩余非零人数判断）。</p>
       <div class="price-grid">
         <div class="opt-field">
           <label for="cfgNormalSingle">普通单人原价</label>
@@ -1183,8 +1232,14 @@
         <label for="cfgUpgradeCost">普通升舱并送豪华实扣</label>
         <input type="number" id="cfgUpgradeCost" min="0" step="1">
       </div>
+      <div class="opt-field" style="margin-top: 10px;">
+        <label for="cfgExactSettleLimit">精确求解上限（剥离相反数对后的剩余非零人数）</label>
+        <input type="number" id="cfgExactSettleLimit" min="5" max="20" step="1" aria-describedby="cfgExactSettleLimitHint cfgExactSettleLimitError">
+        <small class="field-hint" id="cfgExactSettleLimitHint">可设 5–20 的整数，默认 20；本网页上限最高 20（高于 20 的精确求解请用离线 GPU 求解器）。先精确剥离 +c/−c 相反数对（每对 1 笔），再按剩余非零差额人数判断：剩余 ≤ 上限用精确子集 DP 求最少笔数；剩余 > 上限才改用图论启发式近似（随机顺序贪心 + 相反数配对，取各候选里笔数较少者；能结清但不保证最少笔数；上限越高越慢）。</small>
+        <small id="cfgExactSettleLimitError" class="field-error" style="display:none;" role="alert"></small>
+      </div>
       <div class="modal-actions">
-        <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复官方价</button>
+        <button type="button" class="ui-btn" onclick="resetDefaultPrices()">恢复默认</button>
         <button type="button" class="ui-btn gold" onclick="savePriceModal()">保存生效</button>
       </div>
     </div>
@@ -1205,6 +1260,45 @@
       upgradeAndSendDeluxe: 110
     };
 
+    // 精确求解上限（先精确剥离相反数对后，剩余非零差额成员数）：剩余超过上限才改用图论启发式近似。
+    const DEFAULT_EXACT_SETTLE_LIMIT = 20;
+    const MIN_EXACT_SETTLE_LIMIT = 5;
+    const MAX_EXACT_SETTLE_LIMIT = 20;
+
+    // 严格校验用户新输入的上限；normalizeExactSettleLimit 只负责旧存储/历史状态的容错回退。
+    function isValidExactSettleLimit(value) {
+      return typeof value === 'number'
+        && Number.isInteger(value)
+        && value >= MIN_EXACT_SETTLE_LIMIT
+        && value <= MAX_EXACT_SETTLE_LIMIT;
+    }
+
+    function normalizeExactSettleLimit(value) {
+      return isValidExactSettleLimit(value) ? value : DEFAULT_EXACT_SETTLE_LIMIT;
+    }
+
+    function clearExactSettleLimitError() {
+      const input = document.getElementById('cfgExactSettleLimit');
+      const error = document.getElementById('cfgExactSettleLimitError');
+      input.removeAttribute('aria-invalid');
+      error.textContent = '';
+      error.style.display = 'none';
+    }
+
+    function showExactSettleLimitError(rawValue) {
+      const input = document.getElementById('cfgExactSettleLimit');
+      const error = document.getElementById('cfgExactSettleLimitError');
+      const text = String(rawValue == null ? '' : rawValue).trim();
+      const numeric = Number(text);
+      const isOverMax = text !== '' && Number.isFinite(numeric) && Number.isInteger(numeric) && numeric > MAX_EXACT_SETTLE_LIMIT;
+      error.textContent = isOverMax
+        ? `网页精确求解上限最高为 ${MAX_EXACT_SETTLE_LIMIT} 人；你输入的是 ${numeric}，未保存。允许范围 ${MIN_EXACT_SETTLE_LIMIT}–${MAX_EXACT_SETTLE_LIMIT}；更高人数的精确求解请使用离线 GPU 求解器。`
+        : `请输入 ${MIN_EXACT_SETTLE_LIMIT}–${MAX_EXACT_SETTLE_LIMIT} 的整数（默认 ${DEFAULT_EXACT_SETTLE_LIMIT}）。`;
+      error.style.display = 'block';
+      input.setAttribute('aria-invalid', 'true');
+      if (typeof input.focus === 'function') input.focus();
+    }
+
     const SAMPLE_MEMBERS = [
       { name: '车头小星', tier: 'deluxe' },
       { name: '队友A', tier: 'deluxe' },
@@ -1220,6 +1314,7 @@
         mode: 'plan',
         shareStyle: 'brief',
         prices: { ...DEFAULT_PRICES },
+        exactSettleLimit: DEFAULT_EXACT_SETTLE_LIMIT,
         sponsorIndex: 0,
         branchAnchorIndex: -1,
         members: SAMPLE_MEMBERS.map(m => ({ ...m }))
@@ -1236,6 +1331,7 @@
               mode: parsed.mode === 'settle' ? 'settle' : 'plan',
               shareStyle: parsed.shareStyle === 'detail' ? 'detail' : 'brief',
               prices: { ...DEFAULT_PRICES, ...parsed.prices },
+              exactSettleLimit: normalizeExactSettleLimit(parsed.exactSettleLimit),
               sponsorIndex: Number.isInteger(parsed.sponsorIndex) ? parsed.sponsorIndex : 0,
               branchAnchorIndex: Number.isInteger(parsed.branchAnchorIndex) ? parsed.branchAnchorIndex : -1,
               members: parsed.members
@@ -1304,27 +1400,320 @@
       return false;
     }
 
-    function computeOptimalTransfers(rows) {
-      const payers = [];
-      const receivers = [];
-      rows.forEach(r => {
-        const cents = Math.round(r.settleDelta * 100);
-        if (cents > 0) payers.push({ name: r.name, cents });
-        else if (cents < 0) receivers.push({ name: r.name, cents: -cents });
-      });
+    // 结算差额按「整数分 + 最大余数法」分配：先向下取整到分，再把剩余的分
+    // 依次补给 frac 最大的行（frac 相同按行号升序）；只按行处理，姓名可重复。
+    function allocateSettlementCents(rows, perPersonExtra) {
+      const n = rows.length;
+      if (!Number.isFinite(perPersonExtra)) {
+        throw new Error('allocateSettlementCents: perPersonExtra 必须是有限数值');
+      }
+      if (n === 0) return [];
 
-      const rawPairs = [];
-      let pi = 0;
-      let ri = 0;
-      while (pi < payers.length && ri < receivers.length) {
-        const pay = payers[pi];
-        const recv = receivers[ri];
-        const amt = Math.min(pay.cents, recv.cents);
-        rawPairs.push({ from: pay.name, to: recv.name, cents: amt });
-        pay.cents -= amt;
-        recv.cents -= amt;
-        if (pay.cents === 0) pi += 1;
-        if (recv.cents === 0) ri += 1;
+      const exactCents = new Array(n);
+      const baseCents = new Array(n);
+      const fracs = new Array(n);
+      let sumExact = 0;
+      let sumBase = 0;
+
+      for (let i = 0; i < n; i++) {
+        const extraPaid = rows[i] ? rows[i].extraPaid : NaN;
+        if (!Number.isFinite(extraPaid)) {
+          throw new Error(`allocateSettlementCents: 第 ${i + 1} 行 extraPaid 不是有限数值`);
+        }
+        const exact = (perPersonExtra - extraPaid) * 100;
+        if (!Number.isFinite(exact)) {
+          throw new Error(`allocateSettlementCents: 第 ${i + 1} 行精确分值不是有限数值`);
+        }
+        const base = Math.floor(exact);
+        exactCents[i] = exact;
+        baseCents[i] = base;
+        fracs[i] = exact - base;
+        sumExact += exact;
+        sumBase += base;
+      }
+
+      const need = Math.round(sumExact - sumBase);
+      if (!Number.isInteger(need) || need < 0 || need > n) {
+        throw new Error(`allocateSettlementCents: 待分配余数分值不合法 (${need})`);
+      }
+
+      const order = Array.from({ length: n }, (_, i) => i);
+      order.sort((a, b) => (fracs[b] - fracs[a]) || (a - b));
+      const cents = baseCents.slice();
+      for (let t = 0; t < need; t++) cents[order[t]] += 1;
+
+      let sumCents = 0;
+      for (let i = 0; i < n; i++) {
+        if (Math.abs(cents[i] - exactCents[i]) >= 1) {
+          throw new Error(`allocateSettlementCents: 第 ${i + 1} 行误差达到或超过 1 分`);
+        }
+        sumCents += cents[i];
+      }
+      if (sumCents !== 0) {
+        throw new Error(`allocateSettlementCents: 分配后合计不为 0（${sumCents} 分）`);
+      }
+      return cents;
+    }
+
+    // k = 非零余额行数。先精确剥离全部 +c/-c 相反数对（P 对，每对 1 笔；ClearPairs
+    // 不破坏最优性），令剩余 R = k - 2P。阈值 exactMaxK 按 R 判断而非原始 k：
+    //   R = 0：P 笔即 k/2 的一般下界，直接返回；
+    //   0 < R <= exactMaxK：对剩余 R 人用零和子集 DP 精确求最大零和分组数 g，
+    //     最少原始笔数 = P + (R - g) = k - (P + g)；
+    //   R > exactMaxK：2^R 子集 DP 开销不可接受，对剩余成员回退为图论启发式近似：
+    //     以当前行序双指针贪心为基线，再取 200 轮确定性随机顺序贪心、以及“先一对一
+    //     消除相反数对、剩余成员再随机顺序贪心”两类候选中原始笔数更少者（平手保留
+    //     更早候选）。剩余成员已无可配的相反数对，启发式内的配对步骤为空操作。
+    // 无论精确还是回退，账目都按整数分结清；回退不保证最少笔数。
+    const SETTLE_EXACT_MAX_K = MAX_EXACT_SETTLE_LIMIT;
+    const HEURISTIC_RESTARTS = 200;
+    const HEURISTIC_SEED = 0x9e3779b9;
+
+    // 确定性 PRNG（mulberry32）：不使用 Math.random，保证相同输入每次得到同一方案。
+    function createHeuristicRng(seed) {
+      let state = seed >>> 0;
+      return function next() {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = state;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Fisher-Yates 洗牌：返回浅拷贝，不改动传入数组与成员对象。
+    function shuffleCopy(items, rng) {
+      const copy = items.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        const tmp = copy[i];
+        copy[i] = copy[j];
+        copy[j] = tmp;
+      }
+      return copy;
+    }
+
+    // 精确预处理（Pătcaş 2011 ClearPairs）：余额中每有一对 +c / -c，即可用 1 笔把
+    // 二人单独结清而不破坏最优性（存在最优解包含该零和组）。按金额分桶负数，按原
+    // 顺序扫描正数，一对一取尚未使用的负数；返回固定有序 pairs 与按原顺序保留的
+    // 未配对 items（浅引用；不修改传入数组与成员对象，不依赖随机）。
+    function peelOppositePairs(items) {
+      const negativeBuckets = new Map();
+      items.forEach(item => {
+        if (item.cents >= 0) return;
+        const amount = -item.cents;
+        let bucket = negativeBuckets.get(amount);
+        if (!bucket) {
+          bucket = { items: [], used: 0 };
+          negativeBuckets.set(amount, bucket);
+        }
+        bucket.items.push(item);
+      });
+      const pairs = [];
+      const matched = new Set();
+      items.forEach(item => {
+        if (item.cents <= 0) return;
+        const bucket = negativeBuckets.get(item.cents);
+        if (!bucket || bucket.used >= bucket.items.length) return;
+        const neg = bucket.items[bucket.used];
+        bucket.used += 1;
+        matched.add(item);
+        matched.add(neg);
+        pairs.push({ from: item.name, to: neg.name, cents: item.cents });
+      });
+      const remaining = items.filter(item => !matched.has(item));
+      return { pairs, remaining };
+    }
+
+    function computeOptimalTransfers(rows, exactMaxK = SETTLE_EXACT_MAX_K) {
+      const rawLimit = Number.isFinite(exactMaxK) ? Math.floor(exactMaxK) : SETTLE_EXACT_MAX_K;
+      const exactLimit = Math.min(MAX_EXACT_SETTLE_LIMIT, Math.max(1, rawLimit));
+      const active = [];
+      let totalCents = 0;
+      rows.forEach((r, index) => {
+        let cents;
+        if (r && r.settleDeltaCents !== undefined) {
+          cents = r.settleDeltaCents;
+        } else if (r && Number.isFinite(r.settleDelta)) {
+          cents = Math.round(r.settleDelta * 100);
+        } else {
+          throw new Error(`computeOptimalTransfers: 第 ${index + 1} 行缺少可用结算分值`);
+        }
+        if (!Number.isSafeInteger(cents)) {
+          throw new Error(`computeOptimalTransfers: 第 ${index + 1} 行结算分值不是整数分 (${cents})`);
+        }
+        totalCents += cents;
+        if (!Number.isSafeInteger(totalCents)) {
+          throw new Error('computeOptimalTransfers: 结算分值合计超出安全整数范围');
+        }
+        if (cents !== 0) {
+          active.push({ name: r.name, cents });
+        }
+      });
+      if (totalCents !== 0) {
+        throw new Error(`computeOptimalTransfers: 付款合计与收款合计不相等（余额合计 ${totalCents} 分）`);
+      }
+
+      let totalPay = 0;
+      let totalRecv = 0;
+      active.forEach(a => {
+        if (a.cents > 0) totalPay += a.cents;
+        else totalRecv -= a.cents;
+      });
+      if (totalPay !== totalRecv) {
+        throw new Error(`computeOptimalTransfers: 付款合计 ${totalPay} 分与收款合计 ${totalRecv} 分不相等`);
+      }
+
+      const k = active.length;
+      if (k === 0) return [];
+
+      const peeled = peelOppositePairs(active);
+      const peeledPairs = peeled.pairs;
+      const remaining = peeled.remaining;
+      const reducedCount = remaining.length;
+
+      // 组内双指针：items 的和必须为 0，每个 item 的 cents 非零。
+      function twoPointerPairs(items) {
+        const payers = items.filter(a => a.cents > 0).map(a => ({ name: a.name, cents: a.cents }));
+        const receivers = items.filter(a => a.cents < 0).map(a => ({ name: a.name, cents: -a.cents }));
+        const pairs = [];
+        let pi = 0;
+        let ri = 0;
+        while (pi < payers.length && ri < receivers.length) {
+          const pay = payers[pi];
+          const recv = receivers[ri];
+          const amt = Math.min(pay.cents, recv.cents);
+          pairs.push({ from: pay.name, to: recv.name, cents: amt });
+          pay.cents -= amt;
+          recv.cents -= amt;
+          if (pay.cents === 0) pi += 1;
+          if (recv.cents === 0) ri += 1;
+        }
+        if (pi !== payers.length || ri !== receivers.length) {
+          throw new Error('computeOptimalTransfers: 内部转账分组未配平');
+        }
+        return pairs;
+      }
+
+      // 图论启发式（R > exactLimit）：在多项式时间内取各候选里原始笔数较少者，
+      // 不保证最少笔数。候选与更新顺序固定：
+      //   1) 当前行序双指针贪心作基线（平手保留更早候选，不劣于旧行序贪心）；
+      //   2) HEURISTIC_RESTARTS 轮 Fisher-Yates 随机顺序 + 双指针贪心；
+      //   3) 先按金额分桶一对一匹配 +c 与 -c（每个成员最多用一次），剩余成员
+      //      再跑 HEURISTIC_RESTARTS 轮随机顺序贪心，总笔数严格更少才替换。
+      // 笔数一律按原始 pair 数比较（合并同 (to,cents) 展示行之前）。
+      function heuristicZeroSumPairs(items) {
+        // 固定配对只依赖金额与行序，不依赖随机数：O(k) 分桶匹配全部相反数对。
+        const negativeBuckets = new Map();
+        items.forEach(item => {
+          if (item.cents >= 0) return;
+          const amount = -item.cents;
+          let bucket = negativeBuckets.get(amount);
+          if (!bucket) {
+            bucket = { items: [], used: 0 };
+            negativeBuckets.set(amount, bucket);
+          }
+          bucket.items.push(item);
+        });
+        const fixedPairs = [];
+        const usedPositives = new Set();
+        const usedNegatives = new Set();
+        items.forEach(item => {
+          if (item.cents <= 0) return;
+          const bucket = negativeBuckets.get(item.cents);
+          if (!bucket || bucket.used >= bucket.items.length) return;
+          const neg = bucket.items[bucket.used];
+          bucket.used += 1;
+          usedPositives.add(item);
+          usedNegatives.add(neg);
+          fixedPairs.push({ from: item.name, to: neg.name, cents: item.cents });
+        });
+        const remaining = items.filter(item => !usedPositives.has(item) && !usedNegatives.has(item));
+        // 全部一对一配完：k/2 笔已是一般下界，直接返回固定对。
+        if (remaining.length === 0) return fixedPairs;
+
+        const rng = createHeuristicRng(HEURISTIC_SEED);
+        let best = twoPointerPairs(items);
+        for (let round = 0; round < HEURISTIC_RESTARTS; round++) {
+          const candidate = twoPointerPairs(shuffleCopy(items, rng));
+          if (candidate.length < best.length) best = candidate;
+        }
+        for (let round = 0; round < HEURISTIC_RESTARTS; round++) {
+          const greedy = twoPointerPairs(shuffleCopy(remaining, rng));
+          if (fixedPairs.length + greedy.length < best.length) {
+            best = fixedPairs.concat(greedy);
+          }
+        }
+        return best;
+      }
+
+      const rawPairs = peeledPairs.slice();
+      if (reducedCount === 0) {
+        // 全部成员都已按相反数对一一抵消：P 笔即一般下界 k/2，无需 DP 或随机搜索。
+      } else if (reducedCount > exactLimit) {
+        rawPairs.push(...heuristicZeroSumPairs(remaining));
+      } else {
+        const size = 1 << reducedCount;
+        let maxAbsSum = 0;
+        remaining.forEach(a => { maxAbsSum += Math.abs(a.cents); });
+        if (!Number.isSafeInteger(maxAbsSum)) {
+          throw new Error('computeOptimalTransfers: 结算分值超出安全整数范围');
+        }
+        const sums = maxAbsSum <= 0x7fffffff ? new Int32Array(size) : new Float64Array(size);
+        const dp = new Int8Array(size);
+        for (let mask = 1; mask < size; mask++) {
+          const lsb = mask & -mask;
+          const idx = 31 - Math.clz32(lsb);
+          sums[mask] = sums[mask ^ lsb] + remaining[idx].cents;
+          let best = 0;
+          let bits = mask;
+          while (bits) {
+            const bit = bits & -bits;
+            const candidate = dp[mask ^ bit];
+            if (candidate > best) best = candidate;
+            bits ^= bit;
+          }
+          dp[mask] = best + (sums[mask] === 0 ? 1 : 0);
+        }
+
+        const full = size - 1;
+        const maxGroups = dp[full];
+        if (maxGroups < 1) {
+          throw new Error('computeOptimalTransfers: 零和分组 DP 结果异常');
+        }
+
+        // 沿 DP 最优转移链逐个移除元素；剩余集合余额再次为 0 时收束为一组。
+        let mask = full;
+        let group = [];
+        let groupCount = 0;
+        while (mask !== 0) {
+          const target = dp[mask] - (sums[mask] === 0 ? 1 : 0);
+          let bits = mask;
+          let chosenBit = 0;
+          while (bits) {
+            const bit = bits & -bits;
+            if (dp[mask ^ bit] === target) {
+              chosenBit = bit;
+              break;
+            }
+            bits ^= bit;
+          }
+          if (chosenBit === 0) {
+            throw new Error('computeOptimalTransfers: 无法重建零和分组');
+          }
+          group.push(remaining[31 - Math.clz32(chosenBit)]);
+          mask ^= chosenBit;
+          if (sums[mask] === 0) {
+            rawPairs.push(...twoPointerPairs(group));
+            group = [];
+            groupCount += 1;
+          }
+        }
+        // 总组数 = 剥离的 P 对（每对一组）+ 剩余 DP 的 maxGroups；
+        // 原始笔数 = P + (R - maxGroups) = k - (P + maxGroups)。
+        if (group.length !== 0 || groupCount !== maxGroups || rawPairs.length !== k - (peeledPairs.length + maxGroups)) {
+          throw new Error('computeOptimalTransfers: 零和分组重建结果不一致');
+        }
       }
 
       const grouped = [];
@@ -1343,11 +1732,18 @@
       const members = state.members;
       const n = members.length;
       const p = state.prices;
+      const exactLimit = normalizeExactSettleLimit(state.exactSettleLimit);
 
       if (n === 0) {
         return {
           rows: [],
           transfers: [],
+          nonzeroCount: 0,
+          exactLimit,
+          peeledPairs: 0,
+          reducedCount: 0,
+          fallback: false,
+          usedExact: true,
           totalSpent: 0,
           totalExtra: 0,
           perPersonExtra: 0,
@@ -1461,6 +1857,7 @@
           netPaid: preSponsorNet,
           extraPaid: 0,
           settleDelta: 0,
+          settleDeltaCents: 0,
           finalCost: 0,
           isUpgradeTrap,
           isSponsor: i === sponsorIdx,
@@ -1491,14 +1888,34 @@
       });
 
       const perPersonExtra = totalExtra / n;
-      rows.forEach(r => {
-        r.settleDelta = perPersonExtra - r.extraPaid;
-        r.finalCost = r.netPaid + r.settleDelta;
+      const settleDeltaCents = allocateSettlementCents(rows, perPersonExtra);
+      rows.forEach((r, i) => {
+        const cents = settleDeltaCents[i];
+        r.settleDeltaCents = cents;
+        r.settleDelta = cents / 100;
+        r.finalCost = (Math.round(r.netPaid * 100) + cents) / 100;
       });
+
+      const transfers = computeOptimalTransfers(rows, exactLimit);
+      const activeForPeel = [];
+      rows.forEach(r => {
+        if (r.settleDeltaCents !== 0) activeForPeel.push({ name: r.name, cents: r.settleDeltaCents });
+      });
+      const peeledInfo = peelOppositePairs(activeForPeel);
+      const peeledPairs = peeledInfo.pairs.length;
+      const reducedCount = peeledInfo.remaining.length;
+      const nonzeroCount = activeForPeel.length;
+      const fallback = reducedCount > 0 && reducedCount > exactLimit;
 
       return {
         rows,
-        transfers: computeOptimalTransfers(rows),
+        transfers,
+        nonzeroCount,
+        exactLimit,
+        peeledPairs,
+        reducedCount,
+        fallback,
+        usedExact: !fallback,
         totalSpent,
         totalExtra,
         perPersonExtra,
@@ -1511,6 +1928,20 @@
         branchAnchorIdx,
         firstNormalIdx
       };
+    }
+
+    // 某版本成员按整数分结算后的平均实付（与明细行 finalCost 一致）；
+    // 该版本当前无人时回退到「基准传火价 + 人均多垫」的理论值，保持原有展示。
+    function averageFinalCostForTier(calc, tier) {
+      const tierRows = calc.rows.filter(r => r.finalTier === tier);
+      if (tierRows.length === 0) {
+        return relayPrice(tier) + calc.perPersonExtra;
+      }
+      let sumCents = 0;
+      tierRows.forEach(r => {
+        sumCents += Math.round(r.finalCost * 100);
+      });
+      return sumCents / tierRows.length / 100;
     }
 
     function render() {
@@ -1617,7 +2048,16 @@
       const actionBox = document.getElementById('headlineAction');
       const kpiStrip = document.getElementById('kpiStrip');
       const transferBox = document.getElementById('transferBox');
+      const transferBoxTitle = document.getElementById('transferBoxTitle');
+      const solverNotice = document.getElementById('solverNotice');
       const transferList = document.getElementById('transferList');
+      const exactTitleHtml = '<i class="fa fa-exchange"></i> 结束最简转账（照着转就好）';
+      const fallbackTitleHtml = '<i class="fa fa-exchange"></i> 结束转账（启发式近似，不保证最少笔数）';
+      const resetSolverNotice = () => {
+        solverNotice.innerHTML = '';
+        solverNotice.style.display = 'none';
+        solverNotice.classList.remove('info');
+      };
 
       if (n === 0) {
         chip.className = 'status-chip warn';
@@ -1626,6 +2066,9 @@
         actionBox.innerHTML = '';
         kpiStrip.innerHTML = '';
         transferBox.style.display = 'none';
+        transferBoxTitle.innerHTML = exactTitleHtml;
+        transferBoxTitle.classList.remove('fallback');
+        resetSolverNotice();
         return;
       }
 
@@ -1648,24 +2091,24 @@
         actionBox.innerHTML = '';
       }
 
-      const finalDeluxeCost = p.deluxeRelay + calc.perPersonExtra;
-      const finalNormalCost = p.normalRelay + calc.perPersonExtra;
+      const finalDeluxeCost = averageFinalCostForTier(calc, 'deluxe');
+      const finalNormalCost = averageFinalCostForTier(calc, 'normal');
       const savedDeluxe = p.deluxeSingle - finalDeluxeCost;
       const savedNormal = p.normalSingle - finalNormalCost;
 
       kpiStrip.innerHTML = `
         <div class="kpi-item">
-          <div class="kpi-label">多垫平摊</div>
+          <div class="kpi-label">多垫人均</div>
           <div class="kpi-val">${formatTrimMoney(calc.perPersonExtra)} 元/人</div>
-          <div class="kpi-sub">总多垫 ${formatTrimMoney(calc.totalExtra)} 元 ÷ ${n}</div>
+          <div class="kpi-sub">总多垫 ${formatTrimMoney(calc.totalExtra)} 元 ÷ ${n}（按分取整）</div>
         </div>
         <div class="kpi-item">
-          <div class="kpi-label">豪华最终实付</div>
+          <div class="kpi-label">豪华平均实付</div>
           <div class="kpi-val gold">${formatTrimMoney(finalDeluxeCost)} 元</div>
           <div class="kpi-sub">比单买省 ${formatTrimMoney(savedDeluxe)} 元</div>
         </div>
         <div class="kpi-item">
-          <div class="kpi-label">普通最终实付</div>
+          <div class="kpi-label">普通平均实付</div>
           <div class="kpi-val frost">${formatTrimMoney(finalNormalCost)} 元</div>
           <div class="kpi-sub">比单买省 ${formatTrimMoney(savedNormal)} 元</div>
         </div>
@@ -1673,8 +2116,34 @@
 
       if (n <= 1 || calc.transfers.length === 0) {
         transferBox.style.display = 'none';
+        transferBoxTitle.innerHTML = exactTitleHtml;
+        transferBoxTitle.classList.remove('fallback');
+        resetSolverNotice();
       } else {
         transferBox.style.display = 'block';
+        if (calc.fallback) {
+          transferBoxTitle.innerHTML = fallbackTitleHtml;
+          transferBoxTitle.classList.add('fallback');
+          solverNotice.classList.remove('info');
+          const peeledSummary = calc.peeledPairs > 0
+            ? `已先精确剥离 <strong>${calc.peeledPairs}</strong> 对相反数（每对 1 笔，共 ${calc.peeledPairs} 笔）；`
+            : '';
+          solverNotice.innerHTML = `原始有 <strong>${calc.nonzeroCount}</strong> 位成员存在非零差额；${peeledSummary}剩余 <strong>${calc.reducedCount}</strong> 位非零差额超过精确求解上限 <strong>${calc.exactLimit}</strong> 位，因此已自动切换为<strong>图论启发式近似</strong>：随机顺序贪心 + 先配相反数对再随机贪心，取笔数较少者；账目仍按整数分结清，但不保证最少笔数，可能比真正最少多几笔。严格最少请把剥离后的剩余非零差额降到 ${calc.exactLimit} 位以内（可在「设置」中调整上限）。`;
+          solverNotice.style.display = 'block';
+        } else {
+          transferBoxTitle.innerHTML = exactTitleHtml;
+          transferBoxTitle.classList.remove('fallback');
+          if (calc.peeledPairs > 0) {
+            const remainderText = calc.reducedCount > 0
+              ? `剩余 <strong>${calc.reducedCount}</strong> 位用精确子集 DP 求最少转账笔数。`
+              : '其余成员均已成对结清。';
+            solverNotice.classList.add('info');
+            solverNotice.innerHTML = `已先精确剥离 <strong>${calc.peeledPairs}</strong> 对相反数（每对 1 笔，共 ${calc.peeledPairs} 笔），${remainderText}`;
+            solverNotice.style.display = 'block';
+          } else {
+            resetSolverNotice();
+          }
+        }
         transferList.innerHTML = calc.transfers.map(t => `
           <div class="transfer-line">
             <span><strong>${t.fromList.map(escapeHtml).join('、')}</strong>（${t.fromList.length}人）→ 转给 <strong>${escapeHtml(t.to)}</strong></span>
@@ -1782,10 +2251,10 @@
           actionHtml += ` · 另垫车头 ${formatTrimMoney(r.sponsorTransfer)} 元`;
         }
 
-        const isRefund = r.settleDelta < -0.005;
+        const isRefund = r.settleDeltaCents < 0;
         const settleLabel = isRefund
-          ? `收回 ${formatTrimMoney(Math.abs(r.settleDelta))} 元`
-          : `补 ${formatTrimMoney(Math.max(0, r.settleDelta))} 元`;
+          ? `收回 ${formatTrimMoney(Math.abs(r.settleDeltaCents) / 100)} 元`
+          : `补 ${formatTrimMoney(Math.max(0, r.settleDeltaCents) / 100)} 元`;
 
         return `
           <div class="detail-row ${r.isUpgradeTrap ? 'is-trap' : ''}">
@@ -1812,8 +2281,8 @@
       const n = rows.length;
       if (n === 0) return '暂无成员，请先添加成员。';
 
-      const finalDeluxe = formatTrimMoney(p.deluxeRelay + calc.perPersonExtra);
-      const finalNormal = formatTrimMoney(p.normalRelay + calc.perPersonExtra);
+      const finalDeluxe = formatTrimMoney(averageFinalCostForTier(calc, 'deluxe'));
+      const finalNormal = formatTrimMoney(averageFinalCostForTier(calc, 'normal'));
 
       const lines = [
         `【星布谷地·沐雪季 季卡传火（共 ${n} 人）】`,
@@ -1849,7 +2318,11 @@
 
       if (n > 1 && calc.transfers.length > 0) {
         lines.push('');
-        lines.push(`结束平摊（每人${formatTrimMoney(calc.perPersonExtra)}元）：`);
+        lines.push(`结束平摊（平均每人${formatTrimMoney(calc.perPersonExtra)}元，按分取整）：`);
+        if (calc.fallback) {
+          const peeledPart = calc.peeledPairs > 0 ? `先精确剥离 ${calc.peeledPairs} 对相反数；` : '';
+          lines.push(`转账算法：${peeledPart}剩余非零差额 ${calc.reducedCount} 位超过精确求解上限 ${calc.exactLimit} 位，以下为图论启发式近似方案（随机顺序贪心 + 相反数配对，能结清，不保证最少笔数）。`);
+        }
         calc.transfers.forEach(t => {
           lines.push(`- ${t.fromList.join('、')} -> 转给 ${t.to} ${formatTrimMoney(t.cents / 100)} 元`);
         });
@@ -2090,23 +2563,35 @@
       document.getElementById('cfgDeluxeDual').value = p.deluxeDual;
       document.getElementById('cfgDeluxeRelay').value = p.deluxeRelay;
       document.getElementById('cfgUpgradeCost').value = p.upgradeAndSendDeluxe;
+      document.getElementById('cfgExactSettleLimit').value = normalizeExactSettleLimit(state.exactSettleLimit);
+      clearExactSettleLimitError();
       document.getElementById('priceModal').classList.add('open');
     }
 
     function closePriceModal() {
+      clearExactSettleLimitError();
       document.getElementById('priceModal').classList.remove('open');
     }
 
     function resetDefaultPrices() {
       state.prices = { ...DEFAULT_PRICES };
+      state.exactSettleLimit = DEFAULT_EXACT_SETTLE_LIMIT;
+      clearExactSettleLimitError();
       saveState();
       closePriceModal();
       render();
-      showToast('已恢复官方默认单价');
+      showToast('已恢复默认单价与结算设置');
     }
 
     function savePriceModal() {
-      state.prices = {
+      const rawLimit = document.getElementById('cfgExactSettleLimit').value;
+      const parsedLimit = typeof rawLimit === 'string' && rawLimit.trim() !== '' ? Number(rawLimit) : NaN;
+      if (!isValidExactSettleLimit(parsedLimit)) {
+        // 明确拒绝越界/非法输入：不改 state（包括价格）、不关弹窗、不回退默认值、不弹成功提示。
+        showExactSettleLimitError(rawLimit);
+        return;
+      }
+      const nextPrices = {
         normalSingle: Math.max(0, Number(document.getElementById('cfgNormalSingle').value) || 0),
         normalDual: Math.max(0, Number(document.getElementById('cfgNormalDual').value) || 0),
         normalRelay: Math.max(0, Number(document.getElementById('cfgNormalRelay').value) || 0),
@@ -2115,10 +2600,13 @@
         deluxeRelay: Math.max(0, Number(document.getElementById('cfgDeluxeRelay').value) || 0),
         upgradeAndSendDeluxe: Math.max(0, Number(document.getElementById('cfgUpgradeCost').value) || 0)
       };
+      state.prices = nextPrices;
+      state.exactSettleLimit = parsedLimit;
+      clearExactSettleLimitError();
       saveState();
       closePriceModal();
       render();
-      showToast('单价设置已更新');
+      showToast(`设置已更新：精确求解上限 ${state.exactSettleLimit} 人`);
     }
 
     function copyShareText() {
